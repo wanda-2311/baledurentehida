@@ -1,0 +1,521 @@
+﻿<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Admin Panel â€” Bale Durian</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="admin-body">
+
+  <!-- LAYAR LOGIN ADMIN -->
+  <section id="adminLoginView" style="min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: radial-gradient(circle at 70% 25%, #16544D, #072824);">
+    <div class="reservation-card" style="width: 100%; max-width: 420px;">
+      <div style="text-align: center; margin-bottom: 20px;">
+        <div class="brand-mark" style="margin: 0 auto 12px; width: 48px; height: 48px; background: var(--emerald-main); color: var(--cream-bg);">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+        </div>
+        <span class="eyebrow eyebrow-dark">AKSES KHUSUS PENGELOLA</span>
+        <h1 style="font-size: 2rem; color: var(--emerald-deep);">Admin Bale Durian</h1>
+        <p style="font-size: 0.88rem; color: var(--ink-muted); margin-top: 4px;">
+          Masukkan password admin untuk mengelola produk durian, area saung, dan reservasi tamu.
+        </p>
+      </div>
+
+      <form id="adminLoginForm">
+        <div class="form-group">
+          <label for="adminPasswordInput">Password Admin</label>
+          <input type="password" id="adminPasswordInput" class="form-control" required placeholder="Masukkan password...">
+        </div>
+        <div id="adminLoginError" style="color: #B9382C; font-size: 0.84rem; margin-top: 8px; display: none;"></div>
+        <button type="submit" class="btn btn-emerald" id="btnAdminLogin" style="width: 100%; margin-top: 16px; padding: 13px;">
+          Masuk ke Dashboard Admin
+        </button>
+      </form>
+
+      <div style="text-align: center; margin-top: 16px; font-size: 0.82rem; color: var(--ink-muted);">
+        <a href="/" style="text-decoration: underline;">&larr; Kembali ke Halaman Pembeli</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- DASHBOARD ADMIN UTAMA -->
+  <div id="adminAppView" style="display: none;">
+    <header class="navbar">
+      <div class="container navbar-inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2L14.8 5.2L19 4.5L18.3 8.7L21.5 11.5L18.3 14.3L19 18.5L14.8 17.8L12 21L9.2 17.8L5 18.5L5.7 14.3L2.5 11.5L5.7 8.7L5 4.5L9.2 5.2L12 2Z"></path></svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">Bale Durian Admin</span>
+            <span class="brand-sub">Kelola Produk, Tempat &amp; Reservasi</span>
+          </span>
+        </div>
+
+        <div class="nav-actions">
+          <button type="button" class="icon-btn" id="btnAdminRefresh" title="Segarkan Semua Data">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+          </button>
+          <a href="/" target="_blank" rel="noopener" class="btn btn-outline-cream btn-sm nav-cta-desktop">Lihat Web Pembeli</a>
+          <button type="button" class="btn btn-cream btn-sm nav-cta-desktop" id="btnAdminLogoutDesktop">Keluar</button>
+          <button type="button" class="icon-btn hamburger-btn" id="btnAdminMobileMenu" aria-label="Menu Admin">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="mobile-drawer" id="adminMobileDrawer">
+      <button type="button" class="drawer-link admin-drawer-tab" data-tab="reservasi">Daftar Reservasi <span>&rarr;</span></button>
+      <button type="button" class="drawer-link admin-drawer-tab" data-tab="produk">CRUD Produk Durian <span>&rarr;</span></button>
+      <button type="button" class="drawer-link admin-drawer-tab" data-tab="tempat">CRUD Area &amp; Saung <span>&rarr;</span></button>
+      <button type="button" class="drawer-link admin-drawer-tab" data-tab="galeri">Galeri Foto Durian <span>&rarr;</span></button>
+      <button type="button" class="drawer-link admin-drawer-tab" data-tab="pengaturan">Pengaturan Toko <span>&rarr;</span></button>
+      <a href="/" target="_blank" rel="noopener">Lihat Web Pembeli <span>&#8599;</span></a>
+      <button type="button" class="drawer-link" id="btnAdminLogoutMobile" style="background: rgba(185,56,44,0.28);">Keluar Admin <span>&times;</span></button>
+    </div>
+
+    <main class="container" style="padding-top: 24px; padding-bottom: 48px;">
+      <!-- KARTU METRIK (GRID 2-4 KOLOM KOMPAK) -->
+      <section class="metrics-grid">
+        <div class="metric-card">
+          <div class="metric-label">Jenis Durian</div>
+          <div class="metric-value" id="metricTotalProduk">0</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Total Stok Aktif</div>
+          <div class="metric-value" id="metricTotalStok">0</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Reservasi Menunggu</div>
+          <div class="metric-value" id="metricRsvMenunggu">0</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Area Saung Aktif</div>
+          <div class="metric-value" id="metricAreaAktif">0</div>
+        </div>
+      </section>
+
+      <!-- TAB NAVIGASI -->
+      <div class="admin-tabs" id="adminTabs">
+        <button type="button" class="admin-tab active" data-tab="reservasi">Reservasi Tamu</button>
+        <button type="button" class="admin-tab" data-tab="produk">Produk Durian (CRUD)</button>
+        <button type="button" class="admin-tab" data-tab="tempat">Area &amp; Saung (CRUD)</button>
+        <button type="button" class="admin-tab" data-tab="galeri">Galeri Foto (CRUD)</button>
+        <button type="button" class="admin-tab" data-tab="pengaturan">Pengaturan Toko</button>
+      </div>
+
+      <!-- TAB 1: RESERVASI -->
+      <section id="tabPanelReservasi" class="admin-panel-card">
+        <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; margin-bottom:16px;">
+          <h2 style="font-size:1.6rem; color:var(--emerald-deep);">Daftar Reservasi Masuk</h2>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; flex:1; justify-content:flex-end;">
+            <input type="text" id="rsvSearchInput" class="form-control" style="max-width:240px;" placeholder="Cari kode, nama, WA...">
+            <select id="rsvStatusFilter" class="form-control" style="max-width:160px;">
+              <option value="Semua">Semua Status</option>
+              <option value="Menunggu">Menunggu</option>
+              <option value="Dikonfirmasi">Dikonfirmasi</option>
+              <option value="Selesai">Selesai</option>
+              <option value="Dibatalkan">Dibatalkan</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="fluid-table-wrap">
+          <table class="fluid-table">
+            <thead>
+              <tr>
+                <th>Kode &amp; Waktu</th>
+                <th>Pembeli</th>
+                <th>Area &amp; Jadwal</th>
+                <th>Pesanan Durian</th>
+                <th>Status</th>
+                <th>Aksi Cepat</th>
+              </tr>
+            </thead>
+            <tbody id="adminRsvTableBody">
+              <tr><td colspan="6" style="text-align:center; padding:24px;">Memuat data reservasi...</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; flex-wrap:wrap; gap:10px;" id="rsvPaginationWrap"></div>
+      </section>
+
+      <!-- TAB 2: CRUD PRODUK DURIAN -->
+      <section id="tabPanelProduk" class="admin-panel-card" style="display:none;">
+        <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; margin-bottom:16px;">
+          <h2 style="font-size:1.6rem; color:var(--emerald-deep);">Kelola Produk Durian</h2>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <input type="text" id="prodSearchInput" class="form-control" style="max-width:210px;" placeholder="Cari nama/kategori...">
+            <select id="prodStatusFilter" class="form-control" style="max-width:140px;">
+              <option value="Semua">Semua Status</option>
+              <option value="Tersedia">Tersedia</option>
+              <option value="Habis">Habis</option>
+            </select>
+            <button type="button" class="btn btn-emerald btn-sm" id="btnAddProduct">+ Tambah Durian</button>
+          </div>
+        </div>
+
+        <div class="fluid-table-wrap">
+          <table class="fluid-table">
+            <thead>
+              <tr>
+                <th>Foto &amp; ID</th>
+                <th>Jenis Durian</th>
+                <th>Harga &amp; Satuan</th>
+                <th>Stok &amp; Status</th>
+                <th>Timestamp</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="adminProdTableBody"></tbody>
+          </table>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; flex-wrap:wrap; gap:10px;" id="prodPaginationWrap"></div>
+      </section>
+
+      <!-- TAB 3: CRUD AREA & SAUNG -->
+      <section id="tabPanelTempat" class="admin-panel-card" style="display:none;">
+        <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; margin-bottom:16px;">
+          <h2 style="font-size:1.6rem; color:var(--emerald-deep);">Kelola Area &amp; Saung</h2>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <input type="text" id="areaSearchInput" class="form-control" style="max-width:210px;" placeholder="Cari nama saung...">
+            <select id="areaStatusFilter" class="form-control" style="max-width:140px;">
+              <option value="Semua">Semua Status</option>
+              <option value="Aktif">Aktif</option>
+              <option value="Penuh">Penuh</option>
+              <option value="Nonaktif">Nonaktif</option>
+            </select>
+            <button type="button" class="btn btn-emerald btn-sm" id="btnAddArea">+ Tambah Saung</button>
+          </div>
+        </div>
+
+        <div class="fluid-table-wrap">
+          <table class="fluid-table">
+            <thead>
+              <tr>
+                <th>Foto &amp; ID</th>
+                <th>Nama Area / Saung</th>
+                <th>Kapasitas &amp; Fasilitas</th>
+                <th>Status</th>
+                <th>Timestamp</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="adminAreaTableBody"></tbody>
+          </table>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; flex-wrap:wrap; gap:10px;" id="areaPaginationWrap"></div>
+      </section>
+
+      <!-- TAB 4: GALERI FOTO DURIAN (CRUD) -->
+      <section id="tabPanelGaleri" class="admin-panel-card" style="display:none;">
+        <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; margin-bottom:16px;">
+          <h2 style="font-size:1.6rem; color:var(--emerald-deep);">Kelola Galeri Foto Durian</h2>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <input type="text" id="galSearchInput" class="form-control" style="max-width:210px;" placeholder="Cari judul/kategori...">
+            <select id="galStatusFilter" class="form-control" style="max-width:140px;">
+              <option value="Semua">Semua Status</option>
+              <option value="Tampil">Tampil</option>
+              <option value="Sembunyi">Sembunyi</option>
+            </select>
+            <button type="button" class="btn btn-emerald btn-sm" id="btnAddGallery">+ Upload Foto Galeri</button>
+          </div>
+        </div>
+
+        <div class="fluid-table-wrap">
+          <table class="fluid-table">
+            <thead>
+              <tr>
+                <th>Foto &amp; ID</th>
+                <th>Judul &amp; Keterangan</th>
+                <th>Kategori</th>
+                <th>Status</th>
+                <th>Timestamp</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="adminGalTableBody"></tbody>
+          </table>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; flex-wrap:wrap; gap:10px;" id="galPaginationWrap"></div>
+      </section>
+
+      <!-- TAB 5: PENGATURAN TOKO -->
+      <section id="tabPanelPengaturan" class="admin-panel-card" style="display:none;">
+        <h2 style="font-size:1.6rem; color:var(--emerald-deep); margin-bottom:14px;">Pengaturan Toko &amp; Keamanan</h2>
+        <form id="adminSettingsForm">
+          <div class="form-grid two-col">
+            <div class="form-group">
+              <label for="setNamaToko">Nama Aplikasi / Toko</label>
+              <input type="text" id="setNamaToko" class="form-control" required>
+            </div>
+            <div class="form-group">
+              <label for="setTagline">Subjudul / Tagline</label>
+              <input type="text" id="setTagline" class="form-control">
+            </div>
+            <div class="form-group">
+              <label for="setWaAdmin">Nomor WhatsApp Admin (format 628...)</label>
+              <input type="text" id="setWaAdmin" class="form-control" required>
+            </div>
+            <div class="form-group">
+              <label for="setJamBuka">Jam Operasional</label>
+              <input type="text" id="setJamBuka" class="form-control">
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-top:14px;">
+            <label for="setAlamat">Alamat Lengkap</label>
+            <input type="text" id="setAlamat" class="form-control">
+          </div>
+
+          <div class="form-group" style="margin-top:14px;">
+            <label for="setMapsUrl">Link Google Maps (otomatis jadi QR Code di Homepage)</label>
+            <input type="url" id="setMapsUrl" class="form-control" placeholder="https://maps.app.goo.gl/...">
+          </div>
+
+          <div class="form-grid two-col" style="margin-top:14px;">
+            <div class="form-group">
+              <label for="setHeroUrl">Foto Utama Hero (URL atau Upload ke Drive)</label>
+              <input type="url" id="setHeroUrl" class="form-control" placeholder="https://...">
+              <input type="file" id="setHeroFile" accept="image/*" class="form-control" style="margin-top:6px; padding:7px;">
+            </div>
+            <div class="form-group">
+              <label for="setTempatUrl">Foto Suasana Tempat (URL atau Upload ke Drive)</label>
+              <input type="url" id="setTempatUrl" class="form-control" placeholder="https://...">
+              <input type="file" id="setTempatFile" accept="image/*" class="form-control" style="margin-top:6px; padding:7px;">
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-top:16px; padding-top:14px; border-top:1px solid var(--border-cream);">
+            <label for="setNewPassword">Ganti Password Admin (Kosongkan jika tidak ingin diubah)</label>
+            <input type="password" id="setNewPassword" class="form-control" placeholder="Minimal 4 karakter">
+          </div>
+
+          <div style="margin-top:18px;">
+            <button type="submit" class="btn btn-emerald" id="btnSaveSettings">Simpan Pengaturan</button>
+          </div>
+        </form>
+
+        <div style="margin-top:24px; padding-top:18px; border-top:1px solid var(--border-cream);">
+          <h3 style="font-size:1.25rem; color:var(--emerald-deep); margin-bottom:10px;">Catatan Timestamp Pengaturan</h3>
+          <div class="fluid-table-wrap">
+            <table class="fluid-table">
+              <thead>
+                <tr>
+                  <th>Kunci Pengaturan</th>
+                  <th>Nilai Aktif</th>
+                  <th>Timestamp Diperbarui</th>
+                </tr>
+              </thead>
+              <tbody id="adminSettingsTableBody">
+                <tr><td colspan="3" style="text-align:center; padding:16px;">Memuat data pengaturan...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL FORM PRODUK DURIAN -->
+  <div class="modal-backdrop" id="productFormModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 class="modal-title" id="prodModalTitle">Tambah Produk Durian</h3>
+        <button type="button" class="icon-btn" id="btnCloseProdModal" style="color:var(--ink-dark); border-color:var(--border-cream);">&times;</button>
+      </div>
+      <form id="productCrudForm">
+        <input type="hidden" id="prodIsEdit" value="0">
+        <div class="form-grid two-col">
+          <div class="form-group">
+            <label for="prodId">Kode Produk (Otomatis)</label>
+            <input type="text" id="prodId" class="form-control" readonly style="background:#EFECE6;">
+          </div>
+          <div class="form-group">
+            <label for="prodKategori">Kategori</label>
+            <input type="text" id="prodKategori" class="form-control" placeholder="Premium / Lokal Pilihan / Paket Box" required>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-top:12px;">
+          <label for="prodNama">Nama Jenis Durian *</label>
+          <input type="text" id="prodNama" class="form-control" required placeholder="Contoh: Durian Musang King">
+        </div>
+
+        <div class="form-group" style="margin-top:12px;">
+          <label for="prodDeskripsi">Asal / Karakter Rasa</label>
+          <textarea id="prodDeskripsi" class="form-control" rows="2" placeholder="Daging tebal kuning keemasan, manis legit..."></textarea>
+        </div>
+
+        <div class="form-grid two-col" style="margin-top:12px;">
+          <div class="form-group">
+            <label for="prodHarga">Harga (Rp) *</label>
+            <input type="number" id="prodHarga" class="form-control" min="0" required>
+          </div>
+          <div class="form-group">
+            <label for="prodSatuan">Satuan *</label>
+            <select id="prodSatuan" class="form-control">
+              <option value="Kg">Kg</option>
+              <option value="Buah">Buah</option>
+              <option value="Box">Box</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="prodStok">Stok Tersedia *</label>
+            <input type="number" id="prodStok" class="form-control" min="0" value="10" required>
+          </div>
+          <div class="form-group">
+            <label for="prodStatus">Status Ketersediaan</label>
+            <select id="prodStatus" class="form-control">
+              <option value="Tersedia">Tersedia</option>
+              <option value="Habis">Habis</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-top:12px;">
+          <label>Foto Produk (Upload langsung atau tempel URL)</label>
+          <input type="file" id="prodFotoFile" accept="image/*" class="form-control" style="padding:7px;">
+          <input type="url" id="prodFotoUrl" class="form-control" placeholder="Atau tempel link URL foto di sini..." style="margin-top:6px;">
+          <div class="upload-preview-box" id="prodFotoPreview" style="margin-top:8px;">
+            <span style="font-size:0.82rem; color:var(--ink-muted);">Belum ada foto dipilih</span>
+          </div>
+        </div>
+
+        <div style="margin-top:18px; display:flex; gap:10px; justify-content:flex-end;">
+          <button type="button" class="btn btn-outline-dark" id="btnCancelProdModal">Batal</button>
+          <button type="submit" class="btn btn-emerald" id="btnSaveProduct">Simpan Produk</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL FORM AREA / SAUNG -->
+  <div class="modal-backdrop" id="areaFormModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 class="modal-title" id="areaModalTitle">Tambah Area / Saung</h3>
+        <button type="button" class="icon-btn" id="btnCloseAreaModal" style="color:var(--ink-dark); border-color:var(--border-cream);">&times;</button>
+      </div>
+      <form id="areaCrudForm">
+        <input type="hidden" id="areaIsEdit" value="0">
+        <div class="form-grid two-col">
+          <div class="form-group">
+            <label for="areaId">Kode Tempat (Otomatis)</label>
+            <input type="text" id="areaId" class="form-control" readonly style="background:#EFECE6;">
+          </div>
+          <div class="form-group">
+            <label for="areaStatus">Status Area</label>
+            <select id="areaStatus" class="form-control">
+              <option value="Aktif">Aktif</option>
+              <option value="Penuh">Penuh</option>
+              <option value="Nonaktif">Nonaktif</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid two-col" style="margin-top:12px;">
+          <div class="form-group">
+            <label for="areaNama">Nama Area / Saung *</label>
+            <input type="text" id="areaNama" class="form-control" required placeholder="Contoh: Saung Bambu Utama">
+          </div>
+          <div class="form-group">
+            <label for="areaKapasitas">Kapasitas Tamu *</label>
+            <input type="text" id="areaKapasitas" class="form-control" required placeholder="Contoh: 6 - 10 Orang">
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-top:12px;">
+          <label for="areaFasilitas">Deskripsi &amp; Fasilitas</label>
+          <textarea id="areaFasilitas" class="form-control" rows="2" placeholder="Lesehan nyaman, kipas angin, pemandangan kebun..."></textarea>
+        </div>
+
+        <div class="form-group" style="margin-top:12px;">
+          <label>Foto Area / Saung (Upload langsung atau tempel URL)</label>
+          <input type="file" id="areaFotoFile" accept="image/*" class="form-control" style="padding:7px;">
+          <input type="url" id="areaFotoUrl" class="form-control" placeholder="Atau tempel link URL foto di sini..." style="margin-top:6px;">
+          <div class="upload-preview-box" id="areaFotoPreview" style="margin-top:8px;">
+            <span style="font-size:0.82rem; color:var(--ink-muted);">Belum ada foto dipilih</span>
+          </div>
+        </div>
+
+        <div style="margin-top:18px; display:flex; gap:10px; justify-content:flex-end;">
+          <button type="button" class="btn btn-outline-dark" id="btnCancelAreaModal">Batal</button>
+          <button type="submit" class="btn btn-emerald" id="btnSaveArea">Simpan Area</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL FORM GALERI FOTO -->
+  <div class="modal-backdrop" id="galleryFormModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 class="modal-title" id="galModalTitle">Upload Foto Galeri Durian</h3>
+        <button type="button" class="icon-btn" id="btnCloseGalModal" style="color:var(--ink-dark); border-color:var(--border-cream);">&times;</button>
+      </div>
+      <form id="galleryCrudForm">
+        <input type="hidden" id="galIsEdit" value="0">
+        <div class="form-grid two-col">
+          <div class="form-group">
+            <label for="galId">Kode Galeri (Otomatis)</label>
+            <input type="text" id="galId" class="form-control" readonly style="background:#EFECE6;">
+          </div>
+          <div class="form-group">
+            <label for="galStatus">Status Tampil</label>
+            <select id="galStatus" class="form-control">
+              <option value="Tampil">Tampil</option>
+              <option value="Sembunyi">Sembunyi</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-grid two-col" style="margin-top:12px;">
+          <div class="form-group">
+            <label for="galJudul">Judul Foto *</label>
+            <input type="text" id="galJudul" class="form-control" required placeholder="Contoh: Panen Musang King Segar">
+          </div>
+          <div class="form-group">
+            <label for="galKategori">Kategori Foto *</label>
+            <input type="text" id="galKategori" class="form-control" required placeholder="Panen Segar / Kupasan &amp; Daging / Suasana Kebun">
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-top:12px;">
+          <label for="galKeterangan">Keterangan Singkat</label>
+          <textarea id="galKeterangan" class="form-control" rows="2" placeholder="Deskripsi singkat foto durian yang tampil di galeri pembeli..."></textarea>
+        </div>
+
+        <div class="form-group" style="margin-top:12px;">
+          <label>Upload Foto dari HP/Laptop atau Tempel URL *</label>
+          <input type="file" id="galFotoFile" accept="image/*" class="form-control" style="padding:7px;">
+          <input type="url" id="galFotoUrl" class="form-control" placeholder="URL otomatis terisi setelah upload, atau tempel link URL..." style="margin-top:6px;">
+          <div class="upload-preview-box" id="galFotoPreview" style="margin-top:8px;">
+            <span style="font-size:0.82rem; color:var(--ink-muted);">Belum ada foto dipilih</span>
+          </div>
+        </div>
+
+        <div style="margin-top:18px; display:flex; gap:10px; justify-content:flex-end;">
+          <button type="button" class="btn btn-outline-dark" id="btnCancelGalModal">Batal</button>
+          <button type="submit" class="btn btn-emerald" id="btnSaveGallery">Simpan ke Galeri</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="adminToast"></div>
+
+  <script src="/config.js"></script>
+  <script src="/app_admin.js"></script>
+</body>
+</html>
+

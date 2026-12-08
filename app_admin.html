@@ -1,0 +1,1126 @@
+<script>
+(function () {
+  'use strict';
+
+  var TOKEN_KEY = 'bale_durian_admin_token';
+  var adminCache = {
+    token: sessionStorage.getItem(TOKEN_KEY) || '',
+    activeTab: 'reservasi',
+    summary: null,
+    reservasi: {},
+    produk: {},
+    tempat: {},
+    galeri: {},
+    rsvOffset: 0,
+    prodOffset: 0,
+    areaOffset: 0,
+    galOffset: 0,
+    pageSize: 10,
+    lastRsvItems: [],
+    lastProdItems: [],
+    lastAreaItems: [],
+    lastGalItems: []
+  };
+
+  var timerRsv = null;
+  var timerProd = null;
+  var timerArea = null;
+  var timerGal = null;
+
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function formatRupiah(num) {
+    return 'Rp ' + (Number(num) || 0).toLocaleString('id-ID');
+  }
+
+  function showToast(msg) {
+    var el = document.getElementById('adminToast');
+    el.textContent = msg;
+    el.classList.add('show');
+    setTimeout(function () {
+      el.classList.remove('show');
+    }, 3400);
+  }
+
+  function handleAuthError(err) {
+    var msg = err && err.message ? err.message : 'Terjadi kesalahan.';
+    showToast(msg);
+    if (msg.toLowerCase().indexOf('sesi admin') !== -1) {
+      sessionStorage.removeItem(TOKEN_KEY);
+      adminCache.token = '';
+      showLoginView();
+    }
+  }
+
+  function showLoginView() {
+    document.getElementById('adminLoginView').style.display = 'flex';
+    document.getElementById('adminAppView').style.display = 'none';
+  }
+
+  function showAppView() {
+    document.getElementById('adminLoginView').style.display = 'none';
+    document.getElementById('adminAppView').style.display = 'block';
+    loadSummary(false);
+    loadReservations(false);
+  }
+
+  /* ========================================================================
+     KOMPRESI GAMBAR CLIENT-SIDE + UPLOAD KE GOOGLE DRIVE
+     ======================================================================== */
+  function compressAndUploadImage(file, onStart, onDone) {
+    if (!file) return;
+    onStart();
+
+    var reader = new FileReader();
+    reader.onload = function (ev) {
+      var img = new Image();
+      img.onload = function () {
+        var maxW = 1080;
+        var w = img.width;
+        var h = img.height;
+        if (w > maxW) {
+          h = Math.round(h * (maxW / w));
+          w = maxW;
+        }
+        var canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        var ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+
+        var dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+        google.script.run
+          .withSuccessHandler(function (res) {
+            onDone(res);
+          })
+          .withFailureHandler(function (err) {
+            onDone({ success: false, message: err && err.message ? err.message : 'Upload gagal.' });
+          })
+          .uploadImageToDrive(adminCache.token, {
+            base64Data: dataUrl,
+            mimeType: 'image/jpeg',
+            fileName: file.name || 'gambar.jpg'
+          });
+      };
+      img.onerror = function () {
+        onDone({ success: false, message: 'File gambar tidak dapat dibaca.' });
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function renderPreviewBox(boxId, url) {
+    var box = document.getElementById(boxId);
+    if (url && url.trim() !== '') {
+      box.innerHTML = '<img src="' + escapeHtml(url) + '" alt="Preview">';
+    } else {
+      box.innerHTML = '<span style="font-size:0.82rem; color:var(--ink-muted);">Belum ada foto dipilih</span>';
+    }
+  }
+
+  /* ========================================================================
+     SUMMARY & PENGATURAN
+     ======================================================================== */
+  function loadSummary(force) {
+    if (!force && adminCache.summary) {
+      applySummaryUI(adminCache.summary);
+      return;
+    }
+    google.script.run
+      .withSuccessHandler(function (res) {
+        adminCache.summary = res;
+        applySummaryUI(res);
+      })
+      .withFailureHandler(handleAuthError)
+      .getAdminDashboardSummary(adminCache.token);
+  }
+
+  function applySummaryUI(res) {
+    if (!res || !res.metrics) return;
+    document.getElementById('metricTotalProduk').textContent = res.metrics.totalProduk;
+    document.getElementById('metricTotalStok').textContent = res.metrics.totalStokTersedia;
+    document.getElementById('metricRsvMenunggu').textContent = res.metrics.rsvMenunggu;
+    document.getElementById('metricAreaAktif').textContent = res.metrics.areaAktif;
+
+    if (res.settings) {
+      var s = res.settings;
+      document.getElementById('setNamaToko').value = s.NAMA_TOKO || '';
+      document.getElementById('setTagline').value = s.TAGLINE || '';
+      document.getElementById('setWaAdmin').value = s.WHATSAPP_ADMIN || '';
+      document.getElementById('setAlamat').value = s.ALAMAT_TOKO || '';
+      document.getElementById('setJamBuka').value = s.JAM_BUKA || '';
+      document.getElementById('setHeroUrl').value = s.HERO_IMAGE_URL || '';
+      document.getElementById('setTempatUrl').value = s.TEMPAT_IMAGE_URL || '';
+      document.getElementById('setMapsUrl').value = s.MAPS_URL || '';
+    }
+
+    renderSettingsTimestampTable(res.settingsList || []);
+  }
+
+  function renderSettingsTimestampTable(list) {
+    var tbody = document.getElementById('adminSettingsTableBody');
+    if (!tbody) return;
+    if (!list || list.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="3" style="text-align:center; padding:16px; color:var(--ink-muted);">Belum ada data pengaturan.</td></tr>';
+      return;
+    }
+    var html = '';
+    for (var i = 0; i < list.length; i++) {
+      var item = list[i];
+      html += '<tr>' +
+        '<td><strong>' + escapeHtml(item.kunci) + '</strong><br><small style="color:var(--ink-muted);">' + escapeHtml(item.keterangan) + '</small></td>' +
+        '<td>' + escapeHtml(item.nilai || '-') + '</td>' +
+        '<td><small style="color:var(--ink-muted);">' + escapeHtml(item.updatedAt || '-') + '</small></td>' +
+      '</tr>';
+    }
+    tbody.innerHTML = html;
+  }
+
+  /* ========================================================================
+     TAB NAVIGASI + CLIENT-SIDE IN-MEMORY CACHING
+     ======================================================================== */
+  function switchTab(tabName) {
+    adminCache.activeTab = tabName;
+    var tabs = document.querySelectorAll('#adminTabs .admin-tab');
+    for (var i = 0; i < tabs.length; i++) {
+      if (tabs[i].getAttribute('data-tab') === tabName) {
+        tabs[i].classList.add('active');
+      } else {
+        tabs[i].classList.remove('active');
+      }
+    }
+
+    document.getElementById('tabPanelReservasi').style.display = (tabName === 'reservasi') ? 'block' : 'none';
+    document.getElementById('tabPanelProduk').style.display = (tabName === 'produk') ? 'block' : 'none';
+    document.getElementById('tabPanelTempat').style.display = (tabName === 'tempat') ? 'block' : 'none';
+    document.getElementById('tabPanelGaleri').style.display = (tabName === 'galeri') ? 'block' : 'none';
+    document.getElementById('tabPanelPengaturan').style.display = (tabName === 'pengaturan') ? 'block' : 'none';
+
+    if (tabName === 'reservasi') loadReservations(false);
+    if (tabName === 'produk') loadProducts(false);
+    if (tabName === 'tempat') loadAreas(false);
+    if (tabName === 'galeri') loadGallery(false);
+    if (tabName === 'pengaturan') loadSummary(false);
+  }
+
+  function renderPagination(containerId, res, onPrev, onNext) {
+    var wrap = document.getElementById(containerId);
+    if (!res || res.total === 0) {
+      wrap.innerHTML = '';
+      return;
+    }
+    var start = res.offset + 1;
+    var end = Math.min(res.offset + res.items.length, res.total);
+    wrap.innerHTML =
+      '<span style="font-size:0.84rem; color:var(--ink-muted);">Menampilkan ' + start + ' - ' + end + ' dari ' + res.total + ' data</span>' +
+      '<div style="display:flex; gap:8px;">' +
+        '<button type="button" class="btn btn-outline-dark btn-sm" id="' + containerId + 'Prev" ' + (res.offset <= 0 ? 'disabled' : '') + '>&larr; Sebelumnya</button>' +
+        '<button type="button" class="btn btn-outline-dark btn-sm" id="' + containerId + 'Next" ' + (!res.hasMore ? 'disabled' : '') + '>Berikutnya &rarr;</button>' +
+      '</div>';
+
+    var prevBtn = document.getElementById(containerId + 'Prev');
+    var nextBtn = document.getElementById(containerId + 'Next');
+    if (prevBtn) prevBtn.addEventListener('click', onPrev);
+    if (nextBtn) nextBtn.addEventListener('click', onNext);
+  }
+
+  /* ========================================================================
+     RESERVASI (ADMIN)
+     ======================================================================== */
+  function loadReservations(force) {
+    var search = document.getElementById('rsvSearchInput').value.trim();
+    var status = document.getElementById('rsvStatusFilter').value;
+    var offset = adminCache.rsvOffset;
+    var key = search + '||' + status + '||' + offset;
+
+    if (!force && adminCache.reservasi[key]) {
+      renderReservationsTable(adminCache.reservasi[key]);
+      return;
+    }
+
+    document.getElementById('adminRsvTableBody').innerHTML = '<tr><td colspan="6" style="text-align:center; padding:24px;">Memuat data reservasi...</td></tr>';
+    google.script.run
+      .withSuccessHandler(function (res) {
+        adminCache.reservasi[key] = res;
+        renderReservationsTable(res);
+      })
+      .withFailureHandler(handleAuthError)
+      .getAdminReservations(adminCache.token, {
+        search: search,
+        status: status,
+        limit: adminCache.pageSize,
+        offset: offset
+      });
+  }
+
+  function renderReservationsTable(res) {
+    var tbody = document.getElementById('adminRsvTableBody');
+    var items = res.items || [];
+    adminCache.lastRsvItems = items;
+
+    if (items.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:24px; color:var(--ink-muted);">Belum ada data reservasi yang cocok.</td></tr>';
+      renderPagination('rsvPaginationWrap', res);
+      return;
+    }
+
+    var html = '';
+    for (var i = 0; i < items.length; i++) {
+      var r = items[i];
+      var badgeCls = 'badge-warn';
+      if (r.status === 'Dikonfirmasi') badgeCls = 'badge-ok';
+      if (r.status === 'Selesai') badgeCls = 'badge-muted';
+      if (r.status === 'Dibatalkan') badgeCls = 'badge-danger';
+
+      var waText = 'Halo Kak ' + r.namaPembeli + ', reservasi Anda di Bale Durian (' + r.kode + ') untuk ' + r.namaTempat + ' pada ' + r.tanggal + ' pukul ' + r.jam + ' (' + r.jumlahOrang + ' orang) sudah kami terima dan KONFIRMASI. Kami tunggu kedatangannya ya!';
+      var waHref = 'https://wa.me/' + encodeURIComponent(r.waNormalized) + '?text=' + encodeURIComponent(waText);
+
+      html += '<tr>' +
+        '<td><strong>' + escapeHtml(r.kode) + '</strong><br><small style="color:var(--ink-muted);">Dibuat: ' + escapeHtml(r.createdAt || '-') + '</small><br><small style="color:var(--emerald-soft);">Diperbarui: ' + escapeHtml(r.updatedAt || r.createdAt || '-') + '</small></td>' +
+        '<td><strong>' + escapeHtml(r.namaPembeli) + '</strong><br><small>' + escapeHtml(r.noWa) + '</small></td>' +
+        '<td><strong>' + escapeHtml(r.namaTempat) + '</strong> (' + r.jumlahOrang + ' org)<br><small>' + escapeHtml(r.tanggal) + ' &bull; ' + escapeHtml(r.jam) + '</small></td>' +
+        '<td>' + escapeHtml(r.pesananDurian || '-') + '<br><small style="color:var(--ink-muted);">Catatan: ' + escapeHtml(r.catatan || '-') + '</small></td>' +
+        '<td>' +
+          '<span class="badge-pill ' + badgeCls + '" style="margin-bottom:6px;">' + escapeHtml(r.status) + '</span><br>' +
+          '<select class="form-control rsv-status-sel" data-kode="' + escapeHtml(r.kode) + '" style="padding:4px 8px; font-size:0.78rem; min-width:118px;">' +
+            '<option value="Menunggu"' + (r.status === 'Menunggu' ? ' selected' : '') + '>Menunggu</option>' +
+            '<option value="Dikonfirmasi"' + (r.status === 'Dikonfirmasi' ? ' selected' : '') + '>Dikonfirmasi</option>' +
+            '<option value="Selesai"' + (r.status === 'Selesai' ? ' selected' : '') + '>Selesai</option>' +
+            '<option value="Dibatalkan"' + (r.status === 'Dibatalkan' ? ' selected' : '') + '>Dibatalkan</option>' +
+          '</select>' +
+        '</td>' +
+        '<td>' +
+          '<a href="' + waHref + '" target="_blank" rel="noopener" class="btn btn-emerald btn-sm">Konfirmasi WA</a>' +
+        '</td>' +
+      '</tr>';
+    }
+    tbody.innerHTML = html;
+
+    var sels = tbody.querySelectorAll('.rsv-status-sel');
+    for (var j = 0; j < sels.length; j++) {
+      sels[j].addEventListener('change', function () {
+        var kode = this.getAttribute('data-kode');
+        var newStatus = this.value;
+        google.script.run
+          .withSuccessHandler(function (resp) {
+            showToast(resp.message);
+            adminCache.reservasi = {};
+            adminCache.summary = null;
+            loadSummary(true);
+            loadReservations(true);
+          })
+          .withFailureHandler(handleAuthError)
+          .updateAdminReservationStatus(adminCache.token, kode, newStatus);
+      });
+    }
+
+    renderPagination('rsvPaginationWrap', res,
+      function () { adminCache.rsvOffset = Math.max(0, adminCache.rsvOffset - adminCache.pageSize); loadReservations(false); },
+      function () { adminCache.rsvOffset += adminCache.pageSize; loadReservations(false); }
+    );
+  }
+
+  /* ========================================================================
+     CRUD PRODUK DURIAN (ADMIN)
+     ======================================================================== */
+  function loadProducts(force) {
+    var search = document.getElementById('prodSearchInput').value.trim();
+    var status = document.getElementById('prodStatusFilter').value;
+    var offset = adminCache.prodOffset;
+    var key = search + '||' + status + '||' + offset;
+
+    if (!force && adminCache.produk[key]) {
+      renderProductsTable(adminCache.produk[key]);
+      return;
+    }
+
+    document.getElementById('adminProdTableBody').innerHTML = '<tr><td colspan="6" style="text-align:center; padding:24px;">Memuat data produk...</td></tr>';
+    google.script.run
+      .withSuccessHandler(function (res) {
+        adminCache.produk[key] = res;
+        renderProductsTable(res);
+      })
+      .withFailureHandler(handleAuthError)
+      .getAdminProducts(adminCache.token, {
+        search: search,
+        status: status,
+        limit: adminCache.pageSize,
+        offset: offset
+      });
+  }
+
+  function renderProductsTable(res) {
+    var tbody = document.getElementById('adminProdTableBody');
+    var items = res.items || [];
+    adminCache.lastProdItems = items;
+
+    if (items.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:24px; color:var(--ink-muted);">Belum ada data produk durian.</td></tr>';
+      renderPagination('prodPaginationWrap', res);
+      return;
+    }
+
+    var html = '';
+    for (var i = 0; i < items.length; i++) {
+      var p = items[i];
+      var thumb = p.urlFoto
+        ? '<img src="' + escapeHtml(p.urlFoto) + '" alt="" style="width:46px; height:46px; border-radius:10px; object-fit:cover; background:#0B3B36;">'
+        : '<div style="width:46px; height:46px; border-radius:10px; background:#0B3B36; color:#F3E7D8; display:flex; align-items:center; justify-content:center; font-size:0.7rem;">Foto</div>';
+      var stBadge = (p.status === 'Tersedia' && p.stok > 0) ? 'badge-ok' : 'badge-danger';
+
+      html += '<tr>' +
+        '<td><div style="display:flex; align-items:center; gap:8px;">' + thumb + '<div><strong>' + escapeHtml(p.id) + '</strong></div></div></td>' +
+        '<td><strong>' + escapeHtml(p.nama) + '</strong><br><small style="color:var(--emerald-soft);">' + escapeHtml(p.kategori) + '</small><br><small style="color:var(--ink-muted);">' + escapeHtml(p.deskripsi) + '</small></td>' +
+        '<td><strong>' + formatRupiah(p.harga) + '</strong><br><small>per ' + escapeHtml(p.satuan) + '</small></td>' +
+        '<td><span class="badge-pill ' + stBadge + '">' + escapeHtml(p.status) + '</span><br><small>Stok: ' + p.stok + ' ' + escapeHtml(p.satuan) + '</small></td>' +
+        '<td><small style="color:var(--ink-muted);">' + escapeHtml(p.updatedAt || '-') + '</small></td>' +
+        '<td>' +
+          '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+            '<button type="button" class="btn btn-outline-dark btn-sm btn-edit-prod" data-idx="' + i + '">Edit</button>' +
+            '<button type="button" class="btn btn-danger btn-sm btn-del-prod" data-id="' + escapeHtml(p.id) + '" data-nama="' + escapeHtml(p.nama) + '">Hapus</button>' +
+          '</div>' +
+        '</td>' +
+      '</tr>';
+    }
+    tbody.innerHTML = html;
+
+    var editBtns = tbody.querySelectorAll('.btn-edit-prod');
+    for (var j = 0; j < editBtns.length; j++) {
+      editBtns[j].addEventListener('click', function () {
+        var idx = parseInt(this.getAttribute('data-idx'), 10);
+        openProductModal(adminCache.lastProdItems[idx]);
+      });
+    }
+
+    var delBtns = tbody.querySelectorAll('.btn-del-prod');
+    for (var k = 0; k < delBtns.length; k++) {
+      delBtns[k].addEventListener('click', function () {
+        var id = this.getAttribute('data-id');
+        var nama = this.getAttribute('data-nama');
+        if (!confirm('Hapus produk "' + nama + '" (' + id + ')?')) return;
+        google.script.run
+          .withSuccessHandler(function (resp) {
+            showToast(resp.message);
+            adminCache.produk = {};
+            adminCache.summary = null;
+            loadSummary(true);
+            loadProducts(true);
+          })
+          .withFailureHandler(handleAuthError)
+          .deleteAdminProduct(adminCache.token, id);
+      });
+    }
+
+    renderPagination('prodPaginationWrap', res,
+      function () { adminCache.prodOffset = Math.max(0, adminCache.prodOffset - adminCache.pageSize); loadProducts(false); },
+      function () { adminCache.prodOffset += adminCache.pageSize; loadProducts(false); }
+    );
+  }
+
+  function openProductModal(item) {
+    var modal = document.getElementById('productFormModal');
+    document.getElementById('productCrudForm').reset();
+    document.getElementById('prodFotoFile').value = '';
+
+    if (item) {
+      document.getElementById('prodModalTitle').textContent = 'Edit Produk Durian';
+      document.getElementById('prodIsEdit').value = '1';
+      document.getElementById('prodId').value = item.id;
+      document.getElementById('prodNama').value = item.nama;
+      document.getElementById('prodKategori').value = item.kategori;
+      document.getElementById('prodDeskripsi').value = item.deskripsi;
+      document.getElementById('prodHarga').value = item.harga;
+      document.getElementById('prodSatuan').value = item.satuan;
+      document.getElementById('prodStok').value = item.stok;
+      document.getElementById('prodStatus').value = item.status;
+      document.getElementById('prodFotoUrl').value = item.urlFoto || '';
+      renderPreviewBox('prodFotoPreview', item.urlFoto || '');
+    } else {
+      document.getElementById('prodModalTitle').textContent = 'Tambah Produk Durian';
+      document.getElementById('prodIsEdit').value = '0';
+      document.getElementById('prodId').value = 'Membuat kode...';
+      renderPreviewBox('prodFotoPreview', '');
+      google.script.run
+        .withSuccessHandler(function (res) {
+          document.getElementById('prodId').value = res.nextId || '';
+        })
+        .getAdminNextId(adminCache.token, 'produk');
+    }
+    modal.classList.add('open');
+  }
+
+  /* ========================================================================
+     CRUD AREA / SAUNG (ADMIN)
+     ======================================================================== */
+  function loadAreas(force) {
+    var search = document.getElementById('areaSearchInput').value.trim();
+    var status = document.getElementById('areaStatusFilter').value;
+    var offset = adminCache.areaOffset;
+    var key = search + '||' + status + '||' + offset;
+
+    if (!force && adminCache.tempat[key]) {
+      renderAreasTable(adminCache.tempat[key]);
+      return;
+    }
+
+    document.getElementById('adminAreaTableBody').innerHTML = '<tr><td colspan="6" style="text-align:center; padding:24px;">Memuat data area saung...</td></tr>';
+    google.script.run
+      .withSuccessHandler(function (res) {
+        adminCache.tempat[key] = res;
+        renderAreasTable(res);
+      })
+      .withFailureHandler(handleAuthError)
+      .getAdminAreas(adminCache.token, {
+        search: search,
+        status: status,
+        limit: adminCache.pageSize,
+        offset: offset
+      });
+  }
+
+  function renderAreasTable(res) {
+    var tbody = document.getElementById('adminAreaTableBody');
+    var items = res.items || [];
+    adminCache.lastAreaItems = items;
+
+    if (items.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:24px; color:var(--ink-muted);">Belum ada data area/saung.</td></tr>';
+      renderPagination('areaPaginationWrap', res);
+      return;
+    }
+
+    var html = '';
+    for (var i = 0; i < items.length; i++) {
+      var a = items[i];
+      var thumb = a.urlFoto
+        ? '<img src="' + escapeHtml(a.urlFoto) + '" alt="" style="width:46px; height:46px; border-radius:10px; object-fit:cover; background:#0B3B36;">'
+        : '<div style="width:46px; height:46px; border-radius:10px; background:#0B3B36; color:#F3E7D8; display:flex; align-items:center; justify-content:center; font-size:0.7rem;">Foto</div>';
+      var stBadge = a.status === 'Aktif' ? 'badge-ok' : (a.status === 'Penuh' ? 'badge-warn' : 'badge-muted');
+
+      html += '<tr>' +
+        '<td><div style="display:flex; align-items:center; gap:8px;">' + thumb + '<strong>' + escapeHtml(a.id) + '</strong></div></td>' +
+        '<td><strong>' + escapeHtml(a.nama) + '</strong></td>' +
+        '<td><strong>' + escapeHtml(a.kapasitas) + '</strong><br><small style="color:var(--ink-muted);">' + escapeHtml(a.fasilitas) + '</small></td>' +
+        '<td><span class="badge-pill ' + stBadge + '">' + escapeHtml(a.status) + '</span></td>' +
+        '<td><small style="color:var(--ink-muted);">' + escapeHtml(a.updatedAt || '-') + '</small></td>' +
+        '<td>' +
+          '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+            '<button type="button" class="btn btn-outline-dark btn-sm btn-edit-area" data-idx="' + i + '">Edit</button>' +
+            '<button type="button" class="btn btn-danger btn-sm btn-del-area" data-id="' + escapeHtml(a.id) + '" data-nama="' + escapeHtml(a.nama) + '">Hapus</button>' +
+          '</div>' +
+        '</td>' +
+      '</tr>';
+    }
+    tbody.innerHTML = html;
+
+    var editBtns = tbody.querySelectorAll('.btn-edit-area');
+    for (var j = 0; j < editBtns.length; j++) {
+      editBtns[j].addEventListener('click', function () {
+        var idx = parseInt(this.getAttribute('data-idx'), 10);
+        openAreaModal(adminCache.lastAreaItems[idx]);
+      });
+    }
+
+    var delBtns = tbody.querySelectorAll('.btn-del-area');
+    for (var k = 0; k < delBtns.length; k++) {
+      delBtns[k].addEventListener('click', function () {
+        var id = this.getAttribute('data-id');
+        var nama = this.getAttribute('data-nama');
+        if (!confirm('Hapus area "' + nama + '" (' + id + ')?')) return;
+        google.script.run
+          .withSuccessHandler(function (resp) {
+            showToast(resp.message);
+            adminCache.tempat = {};
+            adminCache.summary = null;
+            loadSummary(true);
+            loadAreas(true);
+          })
+          .withFailureHandler(handleAuthError)
+          .deleteAdminArea(adminCache.token, id);
+      });
+    }
+
+    renderPagination('areaPaginationWrap', res,
+      function () { adminCache.areaOffset = Math.max(0, adminCache.areaOffset - adminCache.pageSize); loadAreas(false); },
+      function () { adminCache.areaOffset += adminCache.pageSize; loadAreas(false); }
+    );
+  }
+
+  function openAreaModal(item) {
+    var modal = document.getElementById('areaFormModal');
+    document.getElementById('areaCrudForm').reset();
+    document.getElementById('areaFotoFile').value = '';
+
+    if (item) {
+      document.getElementById('areaModalTitle').textContent = 'Edit Area / Saung';
+      document.getElementById('areaIsEdit').value = '1';
+      document.getElementById('areaId').value = item.id;
+      document.getElementById('areaNama').value = item.nama;
+      document.getElementById('areaKapasitas').value = item.kapasitas;
+      document.getElementById('areaFasilitas').value = item.fasilitas;
+      document.getElementById('areaStatus').value = item.status;
+      document.getElementById('areaFotoUrl').value = item.urlFoto || '';
+      renderPreviewBox('areaFotoPreview', item.urlFoto || '');
+    } else {
+      document.getElementById('areaModalTitle').textContent = 'Tambah Area / Saung';
+      document.getElementById('areaIsEdit').value = '0';
+      document.getElementById('areaId').value = 'Membuat kode...';
+      renderPreviewBox('areaFotoPreview', '');
+      google.script.run
+        .withSuccessHandler(function (res) {
+          document.getElementById('areaId').value = res.nextId || '';
+        })
+        .getAdminNextId(adminCache.token, 'tempat');
+    }
+    modal.classList.add('open');
+  }
+
+  /* ========================================================================
+     CRUD GALERI FOTO DURIAN (ADMIN)
+     ======================================================================== */
+  function loadGallery(force) {
+    var search = document.getElementById('galSearchInput').value.trim();
+    var status = document.getElementById('galStatusFilter').value;
+    var offset = adminCache.galOffset;
+    var key = search + '||' + status + '||' + offset;
+
+    if (!force && adminCache.galeri[key]) {
+      renderGalleryTable(adminCache.galeri[key]);
+      return;
+    }
+
+    document.getElementById('adminGalTableBody').innerHTML = '<tr><td colspan="6" style="text-align:center; padding:24px;">Memuat foto galeri...</td></tr>';
+    google.script.run
+      .withSuccessHandler(function (res) {
+        adminCache.galeri[key] = res;
+        renderGalleryTable(res);
+      })
+      .withFailureHandler(handleAuthError)
+      .getAdminGallery(adminCache.token, {
+        search: search,
+        status: status,
+        limit: adminCache.pageSize,
+        offset: offset
+      });
+  }
+
+  function renderGalleryTable(res) {
+    var tbody = document.getElementById('adminGalTableBody');
+    var items = res.items || [];
+    adminCache.lastGalItems = items;
+
+    if (items.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:24px; color:var(--ink-muted);">Belum ada foto di galeri durian.</td></tr>';
+      renderPagination('galPaginationWrap', res);
+      return;
+    }
+
+    var html = '';
+    for (var i = 0; i < items.length; i++) {
+      var g = items[i];
+      var thumb = g.urlFoto
+        ? '<img src="' + escapeHtml(g.urlFoto) + '" alt="" style="width:52px; height:46px; border-radius:10px; object-fit:cover; background:#0B3B36;">'
+        : '<div style="width:52px; height:46px; border-radius:10px; background:#0B3B36; color:#F3E7D8; display:flex; align-items:center; justify-content:center; font-size:0.7rem;">Foto</div>';
+      var stBadge = g.status === 'Tampil' ? 'badge-ok' : 'badge-muted';
+
+      html += '<tr>' +
+        '<td><div style="display:flex; align-items:center; gap:8px;">' + thumb + '<strong>' + escapeHtml(g.id) + '</strong></div></td>' +
+        '<td><strong>' + escapeHtml(g.judul) + '</strong><br><small style="color:var(--ink-muted);">' + escapeHtml(g.keterangan) + '</small></td>' +
+        '<td>' + escapeHtml(g.kategori) + '</td>' +
+        '<td><span class="badge-pill ' + stBadge + '">' + escapeHtml(g.status) + '</span></td>' +
+        '<td><small style="color:var(--ink-muted);">' + escapeHtml(g.updatedAt || '-') + '</small></td>' +
+        '<td>' +
+          '<div style="display:flex; gap:6px; flex-wrap:wrap;">' +
+            '<button type="button" class="btn btn-outline-dark btn-sm btn-edit-gal" data-idx="' + i + '">Edit</button>' +
+            '<button type="button" class="btn btn-danger btn-sm btn-del-gal" data-id="' + escapeHtml(g.id) + '" data-judul="' + escapeHtml(g.judul) + '">Hapus</button>' +
+          '</div>' +
+        '</td>' +
+      '</tr>';
+    }
+    tbody.innerHTML = html;
+
+    var editBtns = tbody.querySelectorAll('.btn-edit-gal');
+    for (var j = 0; j < editBtns.length; j++) {
+      editBtns[j].addEventListener('click', function () {
+        var idx = parseInt(this.getAttribute('data-idx'), 10);
+        openGalleryModal(adminCache.lastGalItems[idx]);
+      });
+    }
+
+    var delBtns = tbody.querySelectorAll('.btn-del-gal');
+    for (var k = 0; k < delBtns.length; k++) {
+      delBtns[k].addEventListener('click', function () {
+        var id = this.getAttribute('data-id');
+        var judul = this.getAttribute('data-judul');
+        if (!confirm('Hapus foto "' + judul + '" (' + id + ')?')) return;
+        google.script.run
+          .withSuccessHandler(function (resp) {
+            showToast(resp.message);
+            adminCache.galeri = {};
+            loadGallery(true);
+          })
+          .withFailureHandler(handleAuthError)
+          .deleteAdminGallery(adminCache.token, id);
+      });
+    }
+
+    renderPagination('galPaginationWrap', res,
+      function () { adminCache.galOffset = Math.max(0, adminCache.galOffset - adminCache.pageSize); loadGallery(false); },
+      function () { adminCache.galOffset += adminCache.pageSize; loadGallery(false); }
+    );
+  }
+
+  function openGalleryModal(item) {
+    var modal = document.getElementById('galleryFormModal');
+    document.getElementById('galleryCrudForm').reset();
+    document.getElementById('galFotoFile').value = '';
+
+    if (item) {
+      document.getElementById('galModalTitle').textContent = 'Edit Foto Galeri Durian';
+      document.getElementById('galIsEdit').value = '1';
+      document.getElementById('galId').value = item.id;
+      document.getElementById('galJudul').value = item.judul;
+      document.getElementById('galKategori').value = item.kategori;
+      document.getElementById('galKeterangan').value = item.keterangan;
+      document.getElementById('galStatus').value = item.status;
+      document.getElementById('galFotoUrl').value = item.urlFoto || '';
+      renderPreviewBox('galFotoPreview', item.urlFoto || '');
+    } else {
+      document.getElementById('galModalTitle').textContent = 'Upload Foto Galeri Durian';
+      document.getElementById('galIsEdit').value = '0';
+      document.getElementById('galId').value = 'Membuat kode...';
+      document.getElementById('galKategori').value = 'Panen Segar';
+      renderPreviewBox('galFotoPreview', '');
+      google.script.run
+        .withSuccessHandler(function (res) {
+          document.getElementById('galId').value = res.nextId || '';
+        })
+        .getAdminNextId(adminCache.token, 'galeri');
+    }
+    modal.classList.add('open');
+  }
+
+  /* ========================================================================
+     EVENT LISTENERS
+     ======================================================================== */
+  function setupAdminEvents() {
+    document.getElementById('adminLoginForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var pass = document.getElementById('adminPasswordInput').value;
+      var errEl = document.getElementById('adminLoginError');
+      var btn = document.getElementById('btnAdminLogin');
+      errEl.style.display = 'none';
+      btn.disabled = true;
+      btn.textContent = 'Memeriksa...';
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          btn.disabled = false;
+          btn.textContent = 'Masuk ke Dashboard Admin';
+          if (res && res.success) {
+            adminCache.token = res.token;
+            sessionStorage.setItem(TOKEN_KEY, res.token);
+            showAppView();
+          } else {
+            errEl.textContent = res ? res.message : 'Login gagal.';
+            errEl.style.display = 'block';
+          }
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false;
+          btn.textContent = 'Masuk ke Dashboard Admin';
+          errEl.textContent = err && err.message ? err.message : 'Gagal menghubungi server.';
+          errEl.style.display = 'block';
+        })
+        .verifyAdminLogin(pass);
+    });
+
+    function doLogout() {
+      google.script.run.logoutAdmin(adminCache.token);
+      sessionStorage.removeItem(TOKEN_KEY);
+      adminCache.token = '';
+      adminCache.summary = null;
+      adminCache.reservasi = {};
+      adminCache.produk = {};
+      adminCache.tempat = {};
+      adminCache.galeri = {};
+      document.getElementById('adminMobileDrawer').classList.remove('open');
+      showLoginView();
+    }
+
+    document.getElementById('btnAdminLogoutDesktop').addEventListener('click', doLogout);
+    document.getElementById('btnAdminLogoutMobile').addEventListener('click', doLogout);
+
+    document.getElementById('btnAdminMobileMenu').addEventListener('click', function () {
+      document.getElementById('adminMobileDrawer').classList.toggle('open');
+    });
+
+    var tabs = document.querySelectorAll('#adminTabs .admin-tab');
+    for (var i = 0; i < tabs.length; i++) {
+      tabs[i].addEventListener('click', function () {
+        switchTab(this.getAttribute('data-tab'));
+      });
+    }
+
+    var drawerTabs = document.querySelectorAll('.admin-drawer-tab');
+    for (var j = 0; j < drawerTabs.length; j++) {
+      drawerTabs[j].addEventListener('click', function () {
+        document.getElementById('adminMobileDrawer').classList.remove('open');
+        switchTab(this.getAttribute('data-tab'));
+      });
+    }
+
+    document.getElementById('btnAdminRefresh').addEventListener('click', function () {
+      adminCache.summary = null;
+      adminCache.reservasi = {};
+      adminCache.produk = {};
+      adminCache.tempat = {};
+      adminCache.galeri = {};
+      showToast('Menyegarkan data dari Google Sheets...');
+      loadSummary(true);
+      if (adminCache.activeTab === 'reservasi') loadReservations(true);
+      if (adminCache.activeTab === 'produk') loadProducts(true);
+      if (adminCache.activeTab === 'tempat') loadAreas(true);
+      if (adminCache.activeTab === 'galeri') loadGallery(true);
+    });
+
+    // Search & filter listeners
+    document.getElementById('rsvSearchInput').addEventListener('input', function () {
+      clearTimeout(timerRsv);
+      timerRsv = setTimeout(function () { adminCache.rsvOffset = 0; loadReservations(false); }, 350);
+    });
+    document.getElementById('rsvStatusFilter').addEventListener('change', function () {
+      adminCache.rsvOffset = 0; loadReservations(false);
+    });
+
+    document.getElementById('prodSearchInput').addEventListener('input', function () {
+      clearTimeout(timerProd);
+      timerProd = setTimeout(function () { adminCache.prodOffset = 0; loadProducts(false); }, 350);
+    });
+    document.getElementById('prodStatusFilter').addEventListener('change', function () {
+      adminCache.prodOffset = 0; loadProducts(false);
+    });
+
+    document.getElementById('areaSearchInput').addEventListener('input', function () {
+      clearTimeout(timerArea);
+      timerArea = setTimeout(function () { adminCache.areaOffset = 0; loadAreas(false); }, 350);
+    });
+    document.getElementById('areaStatusFilter').addEventListener('change', function () {
+      adminCache.areaOffset = 0; loadAreas(false);
+    });
+
+    document.getElementById('galSearchInput').addEventListener('input', function () {
+      clearTimeout(timerGal);
+      timerGal = setTimeout(function () { adminCache.galOffset = 0; loadGallery(false); }, 350);
+    });
+    document.getElementById('galStatusFilter').addEventListener('change', function () {
+      adminCache.galOffset = 0; loadGallery(false);
+    });
+
+    // Modal Galeri events
+    document.getElementById('btnAddGallery').addEventListener('click', function () { openGalleryModal(null); });
+    document.getElementById('btnCloseGalModal').addEventListener('click', function () { document.getElementById('galleryFormModal').classList.remove('open'); });
+    document.getElementById('btnCancelGalModal').addEventListener('click', function () { document.getElementById('galleryFormModal').classList.remove('open'); });
+    document.getElementById('galFotoUrl').addEventListener('input', function () { renderPreviewBox('galFotoPreview', this.value); });
+
+    document.getElementById('galFotoFile').addEventListener('change', function () {
+      var file = this.files[0];
+      if (!file) return;
+      var saveBtn = document.getElementById('btnSaveGallery');
+      compressAndUploadImage(file, function () {
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Mengunggah Foto...';
+      }, function (res) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Simpan ke Galeri';
+        if (res && res.success) {
+          document.getElementById('galFotoUrl').value = res.url;
+          renderPreviewBox('galFotoPreview', res.url);
+          showToast('Foto galeri diunggah ke Google Drive!');
+        } else {
+          showToast(res ? res.message : 'Gagal unggah foto.');
+        }
+      });
+    });
+
+    document.getElementById('galleryCrudForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = document.getElementById('btnSaveGallery');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      var payload = {
+        isEdit: document.getElementById('galIsEdit').value === '1',
+        id: document.getElementById('galId').value,
+        judul: document.getElementById('galJudul').value,
+        kategori: document.getElementById('galKategori').value,
+        keterangan: document.getElementById('galKeterangan').value,
+        status: document.getElementById('galStatus').value,
+        urlFoto: document.getElementById('galFotoUrl').value
+      };
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          btn.disabled = false;
+          btn.textContent = 'Simpan ke Galeri';
+          if (res && res.success) {
+            document.getElementById('galleryFormModal').classList.remove('open');
+            showToast(res.message);
+            adminCache.galeri = {};
+            loadGallery(true);
+          } else {
+            showToast(res ? res.message : 'Gagal menyimpan foto galeri.');
+          }
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false;
+          btn.textContent = 'Simpan ke Galeri';
+          handleAuthError(err);
+        })
+        .saveAdminGallery(adminCache.token, payload);
+    });
+
+    // Modal Produk events
+    document.getElementById('btnAddProduct').addEventListener('click', function () { openProductModal(null); });
+    document.getElementById('btnCloseProdModal').addEventListener('click', function () { document.getElementById('productFormModal').classList.remove('open'); });
+    document.getElementById('btnCancelProdModal').addEventListener('click', function () { document.getElementById('productFormModal').classList.remove('open'); });
+    document.getElementById('prodFotoUrl').addEventListener('input', function () { renderPreviewBox('prodFotoPreview', this.value); });
+
+    document.getElementById('prodFotoFile').addEventListener('change', function () {
+      var file = this.files[0];
+      if (!file) return;
+      var saveBtn = document.getElementById('btnSaveProduct');
+      compressAndUploadImage(file, function () {
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Mengunggah Foto...';
+      }, function (res) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Simpan Produk';
+        if (res && res.success) {
+          document.getElementById('prodFotoUrl').value = res.url;
+          renderPreviewBox('prodFotoPreview', res.url);
+          showToast('Foto produk diunggah ke Google Drive!');
+        } else {
+          showToast(res ? res.message : 'Gagal unggah foto.');
+        }
+      });
+    });
+
+    document.getElementById('productCrudForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = document.getElementById('btnSaveProduct');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      var payload = {
+        isEdit: document.getElementById('prodIsEdit').value === '1',
+        id: document.getElementById('prodId').value,
+        nama: document.getElementById('prodNama').value,
+        kategori: document.getElementById('prodKategori').value,
+        deskripsi: document.getElementById('prodDeskripsi').value,
+        harga: document.getElementById('prodHarga').value,
+        satuan: document.getElementById('prodSatuan').value,
+        stok: document.getElementById('prodStok').value,
+        status: document.getElementById('prodStatus').value,
+        urlFoto: document.getElementById('prodFotoUrl').value
+      };
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          btn.disabled = false;
+          btn.textContent = 'Simpan Produk';
+          if (res && res.success) {
+            document.getElementById('productFormModal').classList.remove('open');
+            showToast(res.message);
+            adminCache.produk = {};
+            adminCache.summary = null;
+            loadSummary(true);
+            loadProducts(true);
+          } else {
+            showToast(res ? res.message : 'Gagal menyimpan produk.');
+          }
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false;
+          btn.textContent = 'Simpan Produk';
+          handleAuthError(err);
+        })
+        .saveAdminProduct(adminCache.token, payload);
+    });
+
+    // Modal Area events
+    document.getElementById('btnAddArea').addEventListener('click', function () { openAreaModal(null); });
+    document.getElementById('btnCloseAreaModal').addEventListener('click', function () { document.getElementById('areaFormModal').classList.remove('open'); });
+    document.getElementById('btnCancelAreaModal').addEventListener('click', function () { document.getElementById('areaFormModal').classList.remove('open'); });
+    document.getElementById('areaFotoUrl').addEventListener('input', function () { renderPreviewBox('areaFotoPreview', this.value); });
+
+    document.getElementById('areaFotoFile').addEventListener('change', function () {
+      var file = this.files[0];
+      if (!file) return;
+      var saveBtn = document.getElementById('btnSaveArea');
+      compressAndUploadImage(file, function () {
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Mengunggah Foto...';
+      }, function (res) {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Simpan Area';
+        if (res && res.success) {
+          document.getElementById('areaFotoUrl').value = res.url;
+          renderPreviewBox('areaFotoPreview', res.url);
+          showToast('Foto area diunggah ke Google Drive!');
+        } else {
+          showToast(res ? res.message : 'Gagal unggah foto.');
+        }
+      });
+    });
+
+    document.getElementById('areaCrudForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = document.getElementById('btnSaveArea');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      var payload = {
+        isEdit: document.getElementById('areaIsEdit').value === '1',
+        id: document.getElementById('areaId').value,
+        nama: document.getElementById('areaNama').value,
+        kapasitas: document.getElementById('areaKapasitas').value,
+        fasilitas: document.getElementById('areaFasilitas').value,
+        status: document.getElementById('areaStatus').value,
+        urlFoto: document.getElementById('areaFotoUrl').value
+      };
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          btn.disabled = false;
+          btn.textContent = 'Simpan Area';
+          if (res && res.success) {
+            document.getElementById('areaFormModal').classList.remove('open');
+            showToast(res.message);
+            adminCache.tempat = {};
+            adminCache.summary = null;
+            loadSummary(true);
+            loadAreas(true);
+          } else {
+            showToast(res ? res.message : 'Gagal menyimpan area.');
+          }
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false;
+          btn.textContent = 'Simpan Area';
+          handleAuthError(err);
+        })
+        .saveAdminArea(adminCache.token, payload);
+    });
+
+    // Pengaturan Upload Hero & Tempat
+    document.getElementById('setHeroFile').addEventListener('change', function () {
+      var file = this.files[0];
+      if (!file) return;
+      var btn = document.getElementById('btnSaveSettings');
+      compressAndUploadImage(file, function () {
+        btn.disabled = true;
+        btn.textContent = 'Mengunggah Hero...';
+      }, function (res) {
+        btn.disabled = false;
+        btn.textContent = 'Simpan Pengaturan';
+        if (res && res.success) {
+          document.getElementById('setHeroUrl').value = res.url;
+          showToast('Foto Hero berhasil diunggah. Klik Simpan Pengaturan.');
+        } else {
+          showToast(res ? res.message : 'Gagal unggah.');
+        }
+      });
+    });
+
+    document.getElementById('setTempatFile').addEventListener('change', function () {
+      var file = this.files[0];
+      if (!file) return;
+      var btn = document.getElementById('btnSaveSettings');
+      compressAndUploadImage(file, function () {
+        btn.disabled = true;
+        btn.textContent = 'Mengunggah Foto Tempat...';
+      }, function (res) {
+        btn.disabled = false;
+        btn.textContent = 'Simpan Pengaturan';
+        if (res && res.success) {
+          document.getElementById('setTempatUrl').value = res.url;
+          showToast('Foto Tempat berhasil diunggah. Klik Simpan Pengaturan.');
+        } else {
+          showToast(res ? res.message : 'Gagal unggah.');
+        }
+      });
+    });
+
+    document.getElementById('adminSettingsForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = document.getElementById('btnSaveSettings');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      var payload = {
+        namaToko: document.getElementById('setNamaToko').value,
+        tagline: document.getElementById('setTagline').value,
+        whatsappAdmin: document.getElementById('setWaAdmin').value,
+        alamatToko: document.getElementById('setAlamat').value,
+        jamBuka: document.getElementById('setJamBuka').value,
+        heroImageUrl: document.getElementById('setHeroUrl').value,
+        tempatImageUrl: document.getElementById('setTempatUrl').value,
+        mapsUrl: document.getElementById('setMapsUrl').value,
+        newAdminPassword: document.getElementById('setNewPassword').value
+      };
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          btn.disabled = false;
+          btn.textContent = 'Simpan Pengaturan';
+          if (res && res.success) {
+            document.getElementById('setNewPassword').value = '';
+            adminCache.summary = null;
+            loadSummary(true);
+            showToast(res.message);
+          } else {
+            showToast(res ? res.message : 'Gagal simpan.');
+          }
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false;
+          btn.textContent = 'Simpan Pengaturan';
+          handleAuthError(err);
+        })
+        .saveStoreSettings(adminCache.token, payload);
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    setupAdminEvents();
+    if (adminCache.token) {
+      google.script.run
+        .withSuccessHandler(function (res) {
+          if (res && res.valid) {
+            showAppView();
+          } else {
+            sessionStorage.removeItem(TOKEN_KEY);
+            adminCache.token = '';
+            showLoginView();
+          }
+        })
+        .withFailureHandler(function () {
+          showLoginView();
+        })
+        .checkAdminSession(adminCache.token);
+    } else {
+      showLoginView();
+    }
+  });
+})();
+</script>

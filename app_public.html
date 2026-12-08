@@ -1,0 +1,706 @@
+<script>
+(function () {
+  'use strict';
+
+  var publicCache = {
+    settings: null,
+    productsByKey: {},
+    galleryByKey: {},
+    areas: null,
+    availableProducts: [],
+    currentCategory: 'Semua',
+    currentSearch: '',
+    currentOffset: 0,
+    pageSize: 8,
+    loadedProducts: [],
+    categories: ['Semua'],
+    galleryCategory: 'Semua',
+    gallerySearch: '',
+    galleryOffset: 0,
+    loadedGallery: [],
+    galleryCategories: ['Semua']
+  };
+
+  var searchDebounceTimer = null;
+  var galleryDebounceTimer = null;
+
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function formatRupiah(num) {
+    var val = Number(num) || 0;
+    return 'Rp ' + val.toLocaleString('id-ID');
+  }
+
+  function showToast(msg) {
+    var el = document.getElementById('publicToast');
+    el.textContent = msg;
+    el.classList.add('show');
+    setTimeout(function () {
+      el.classList.remove('show');
+    }, 3400);
+  }
+
+  function getSvgFallbackMarkup(type, labelText) {
+    var label = escapeHtml(labelText || 'Bale Durian');
+    if (type === 'hero' || type === 'story') {
+      return '<svg viewBox="0 0 400 400" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">' +
+        '<defs>' +
+          '<radialGradient id="gHero" cx="50%" cy="40%" r="65%">' +
+            '<stop offset="0%" stop-color="#256D63"/>' +
+            '<stop offset="100%" stop-color="#072824"/>' +
+          '</radialGradient>' +
+        '</defs>' +
+        '<rect width="400" height="400" fill="url(#gHero)"/>' +
+        '<circle cx="200" cy="190" r="115" fill="rgba(243,231,216,0.08)" stroke="rgba(223,183,97,0.45)" stroke-width="2"/>' +
+        '<path d="M200 105 C255 110 288 158 282 212 C276 266 238 296 200 298 C162 296 124 266 118 212 C112 158 145 110 200 105 Z" fill="#C99A3B" opacity="0.9"/>' +
+        '<path d="M200 105 C215 145 215 240 200 298 M152 135 C175 170 175 245 162 280 M248 135 C225 170 225 245 238 280" stroke="#072824" stroke-width="3" fill="none" opacity="0.45"/>' +
+        '<path d="M200 105 C200 82 218 68 238 66 C230 85 218 96 200 105 Z" fill="#88C999"/>' +
+        '<text x="200" y="348" text-anchor="middle" fill="#F3E7D8" font-family="Georgia, serif" font-size="20" font-weight="bold">' + label + '</text>' +
+      '</svg>';
+    }
+    return '<svg viewBox="0 0 320 240" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">' +
+      '<rect width="320" height="240" fill="#104943"/>' +
+      '<circle cx="160" cy="108" r="56" fill="rgba(243,231,216,0.1)" stroke="rgba(223,183,97,0.45)" stroke-width="1.5"/>' +
+      '<path d="M160 66 C188 70 204 94 200 122 C196 148 178 162 160 164 C142 162 124 148 120 122 C116 94 132 70 160 66 Z" fill="#C99A3B"/>' +
+      '<path d="M160 66 C160 52 174 44 186 43 C180 54 172 61 160 66 Z" fill="#88C999"/>' +
+      '<text x="160" y="205" text-anchor="middle" fill="#F3E7D8" font-family="sans-serif" font-size="13" font-weight="600">' + label + '</text>' +
+    '</svg>';
+  }
+
+  function renderImageWithFallback(url, altText, fallbackType) {
+    if (url && url.trim() !== '') {
+      return '<img src="' + escapeHtml(url) + '" alt="' + escapeHtml(altText) + '" data-fb-type="' + escapeHtml(fallbackType) + '" data-fb-label="' + escapeHtml(altText) + '" loading="lazy" onerror="window.__baleHandleImgErr(this)">';
+    }
+    return getSvgFallbackMarkup(fallbackType, altText);
+  }
+
+  window.__baleHandleImgErr = function (imgEl) {
+    if (!imgEl || !imgEl.parentNode) return;
+    var type = imgEl.getAttribute('data-fb-type') || 'card';
+    var label = imgEl.getAttribute('data-fb-label') || 'Bale Durian';
+    imgEl.parentNode.innerHTML = getSvgFallbackMarkup(type, label);
+  };
+
+  function initPublicApp(forceRefresh) {
+    if (!forceRefresh && publicCache.settings && publicCache.areas) {
+      applySettingsUI(publicCache.settings);
+      renderAreas(publicCache.areas);
+      renderDurianPicker(publicCache.availableProducts);
+      return;
+    }
+
+    google.script.run
+      .withSuccessHandler(function (data) {
+        if (!data) return;
+        publicCache.settings = data.settings;
+        publicCache.areas = data.areas.items || [];
+        publicCache.availableProducts = data.availableProducts || [];
+
+        if (data.products) {
+          var key = makeProductCacheKey('Semua', '', 0);
+          publicCache.productsByKey[key] = data.products;
+          publicCache.categories = data.products.categories || ['Semua'];
+          publicCache.loadedProducts = data.products.items || [];
+          renderCategoryPills();
+          renderProducts(publicCache.loadedProducts, data.products.hasMore);
+        }
+
+        if (data.gallery) {
+          var gKey = makeProductCacheKey('Semua', '', 0);
+          publicCache.galleryByKey[gKey] = data.gallery;
+          publicCache.galleryCategories = data.gallery.categories || ['Semua'];
+          publicCache.loadedGallery = data.gallery.items || [];
+          renderGalleryCategoryPills();
+          renderGallery(publicCache.loadedGallery, data.gallery.hasMore);
+        }
+
+        applySettingsUI(data.settings);
+        renderAreas(publicCache.areas);
+        renderDurianPicker(publicCache.availableProducts);
+      })
+      .withFailureHandler(function (err) {
+        showToast('Gagal memuat data: ' + (err && err.message ? err.message : 'Coba muat ulang.'));
+      })
+      .getPublicBootstrap();
+  }
+
+  function applySettingsUI(s) {
+    if (!s) return;
+    var nama = s.NAMA_TOKO || 'Bale Durian';
+    var tagline = s.TAGLINE || 'Kebun & Saung Durian Pilihan';
+
+    document.getElementById('brandNameTop').textContent = nama;
+    document.getElementById('brandTaglineTop').textContent = tagline;
+    document.getElementById('brandNameFooter').textContent = nama;
+    document.getElementById('brandTaglineFooter').textContent = tagline;
+    document.getElementById('footerAlamat').textContent = s.ALAMAT_TOKO || '-';
+    document.getElementById('footerJamBuka').textContent = s.JAM_BUKA || '-';
+    document.getElementById('footerYear').textContent = String(new Date().getFullYear());
+
+    var waNum = String(s.WHATSAPP_ADMIN || '6281234567890').replace(/\D/g, '');
+    document.getElementById('footerWaBtn').href = 'https://wa.me/' + waNum + '?text=' + encodeURIComponent('Halo ' + nama + ', saya ingin bertanya mengenai stok durian dan reservasi tempat.');
+
+    document.getElementById('heroImageContainer').innerHTML = renderImageWithFallback(s.HERO_IMAGE_URL, nama, 'hero');
+    document.getElementById('storyImageContainer').innerHTML = renderImageWithFallback(s.TEMPAT_IMAGE_URL, 'Suasana ' + nama, 'story');
+
+    renderLocationQr(s);
+  }
+
+  function renderLocationQr(s) {
+    var mapsUrl = (s && s.MAPS_URL) ? String(s.MAPS_URL).trim() : '';
+    var qrCard = document.getElementById('locationQrCard');
+    var qrBox = document.getElementById('locationQrBox');
+    var btnMaps = document.getElementById('btnOpenMapsQr');
+    var footerMaps = document.getElementById('footerMapsLink');
+    var qrAlamat = document.getElementById('qrCardAlamat');
+    var qrTitle = document.getElementById('qrCardTitle');
+
+    if (qrTitle) qrTitle.textContent = 'Arah Menuju ' + (s.NAMA_TOKO || 'Bale Durian');
+    if (qrAlamat) qrAlamat.textContent = (s.ALAMAT_TOKO || '-') + (s.JAM_BUKA ? ' • ' + s.JAM_BUKA : '');
+
+    if (!mapsUrl) {
+      if (qrCard) qrCard.style.display = 'none';
+      if (footerMaps) footerMaps.style.display = 'none';
+      return;
+    }
+
+    if (qrCard) qrCard.style.display = 'flex';
+    if (btnMaps) btnMaps.href = mapsUrl;
+    if (footerMaps) {
+      footerMaps.href = mapsUrl;
+      footerMaps.style.display = 'inline';
+    }
+
+    if (qrBox) {
+      if (typeof window.qrcode === 'function') {
+        try {
+          var qr = window.qrcode(0, 'M');
+          qr.addData(mapsUrl);
+          qr.make();
+          qrBox.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
+          return;
+        } catch (err) {
+          // fallback di bawah
+        }
+      }
+      qrBox.innerHTML = '<svg viewBox="0 0 24 24" width="44" height="44" fill="none" stroke="#0B3B36" stroke-width="1.8"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>';
+    }
+  }
+
+  function makeProductCacheKey(cat, search, offset) {
+    return cat + '||' + search + '||' + offset;
+  }
+
+  function renderCategoryPills() {
+    var wrap = document.getElementById('categoryFilterPills');
+    var html = '';
+    for (var i = 0; i < publicCache.categories.length; i++) {
+      var cat = publicCache.categories[i];
+      var activeCls = (cat === publicCache.currentCategory) ? ' active' : '';
+      html += '<button type="button" class="filter-pill' + activeCls + '" data-cat="' + escapeHtml(cat) + '">' + escapeHtml(cat) + '</button>';
+    }
+    wrap.innerHTML = html;
+
+    var btns = wrap.querySelectorAll('.filter-pill');
+    for (var j = 0; j < btns.length; j++) {
+      btns[j].addEventListener('click', function () {
+        publicCache.currentCategory = this.getAttribute('data-cat');
+        publicCache.currentOffset = 0;
+        renderCategoryPills();
+        fetchPublicProducts(false);
+      });
+    }
+  }
+
+  function fetchPublicProducts(append) {
+    var cat = publicCache.currentCategory;
+    var search = publicCache.currentSearch;
+    var offset = append ? publicCache.currentOffset : 0;
+    var key = makeProductCacheKey(cat, search, offset);
+
+    if (publicCache.productsByKey[key]) {
+      var cached = publicCache.productsByKey[key];
+      if (append) {
+        publicCache.loadedProducts = publicCache.loadedProducts.concat(cached.items || []);
+      } else {
+        publicCache.loadedProducts = cached.items || [];
+      }
+      renderProducts(publicCache.loadedProducts, cached.hasMore);
+      return;
+    }
+
+    var grid = document.getElementById('publicProductGrid');
+    if (!append) {
+      grid.innerHTML = '<div class="skeleton" style="height:310px;"></div><div class="skeleton" style="height:310px;"></div><div class="skeleton" style="height:310px;"></div><div class="skeleton" style="height:310px;"></div>';
+    }
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        publicCache.productsByKey[key] = res;
+        if (append) {
+          publicCache.loadedProducts = publicCache.loadedProducts.concat(res.items || []);
+        } else {
+          publicCache.loadedProducts = res.items || [];
+        }
+        renderProducts(publicCache.loadedProducts, res.hasMore);
+      })
+      .withFailureHandler(function () {
+        showToast('Gagal memuat katalog durian.');
+      })
+      .getPublicProducts({
+        category: cat,
+        search: search,
+        limit: publicCache.pageSize,
+        offset: offset
+      });
+  }
+
+  function renderProducts(items, hasMore) {
+    var grid = document.getElementById('publicProductGrid');
+    var loadMoreBtn = document.getElementById('btnLoadMoreProducts');
+
+    if (!items || items.length === 0) {
+      grid.innerHTML = '<div style="grid-column: 1 / -1; text-align: center; padding: 36px 16px; background: rgba(255,255,255,0.06); border-radius: 20px; color: var(--cream-bg);">Belum ada produk durian yang cocok dengan pencarian Anda.</div>';
+      loadMoreBtn.style.display = 'none';
+      return;
+    }
+
+    var html = '';
+    for (var i = 0; i < items.length; i++) {
+      var p = items[i];
+      var isHabis = (p.status !== 'Tersedia' || p.stok <= 0);
+      var badgeCls = isHabis ? 'product-badge habis' : 'product-badge';
+      var badgeText = isHabis ? 'Habis' : ('Stok: ' + p.stok + ' ' + escapeHtml(p.satuan));
+
+      html += '<article class="product-card">' +
+        '<div class="product-media">' +
+          renderImageWithFallback(p.urlFoto, p.nama, 'card') +
+          '<span class="' + badgeCls + '">' + badgeText + '</span>' +
+        '</div>' +
+        '<div class="product-body">' +
+          '<span class="product-cat">' + escapeHtml(p.kategori) + '</span>' +
+          '<h3 class="product-title">' + escapeHtml(p.nama) + '</h3>' +
+          '<p class="product-desc">' + escapeHtml(p.deskripsi || 'Durian pilihan segar.') + '</p>' +
+          '<div class="product-footer">' +
+            '<div>' +
+              '<div class="product-price">' + formatRupiah(p.harga) + '</div>' +
+              '<div class="product-unit">per ' + escapeHtml(p.satuan) + '</div>' +
+            '</div>' +
+            '<div style="display:flex; gap:6px;">' +
+              '<button type="button" class="product-action-btn btn-detail-product" data-idx="' + i + '" title="Lihat Detail">' +
+                '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>' +
+              '</button>' +
+              '<button type="button" class="product-action-btn btn-pick-product" data-id="' + escapeHtml(p.id) + '" title="Pesan Durian Ini">' +
+                '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>' +
+              '</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</article>';
+    }
+
+    grid.innerHTML = html;
+    loadMoreBtn.style.display = hasMore ? 'inline-flex' : 'none';
+
+    var detailBtns = grid.querySelectorAll('.btn-detail-product');
+    for (var d = 0; d < detailBtns.length; d++) {
+      detailBtns[d].addEventListener('click', function () {
+        var idx = parseInt(this.getAttribute('data-idx'), 10);
+        openProductDetail(publicCache.loadedProducts[idx]);
+      });
+    }
+
+    var pickBtns = grid.querySelectorAll('.btn-pick-product');
+    for (var k = 0; k < pickBtns.length; k++) {
+      pickBtns[k].addEventListener('click', function () {
+        var id = this.getAttribute('data-id');
+        preselectProductForReservation(id);
+      });
+    }
+  }
+
+  function openProductDetail(p) {
+    if (!p) return;
+    document.getElementById('detailModalTitle').textContent = p.nama;
+    var body = document.getElementById('detailModalBody');
+    body.innerHTML =
+      '<div style="border-radius:16px; overflow:hidden; aspect-ratio:16/10; margin-bottom:14px; background:#0B3B36;">' +
+        renderImageWithFallback(p.urlFoto, p.nama, 'card') +
+      '</div>' +
+      '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">' +
+        '<span class="badge-pill badge-ok">' + escapeHtml(p.kategori) + '</span>' +
+        '<strong style="font-size:1.15rem; color:var(--emerald-deep);">' + formatRupiah(p.harga) + ' / ' + escapeHtml(p.satuan) + '</strong>' +
+      '</div>' +
+      '<p style="color:var(--ink-muted); font-size:0.94rem; margin-bottom:14px;">' + escapeHtml(p.deskripsi || 'Durian segar pilihan.') + '</p>' +
+      '<p style="font-size:0.86rem; margin-bottom:16px;">Status: <strong>' + escapeHtml(p.status) + '</strong> &bull; Sisa Stok: <strong>' + p.stok + ' ' + escapeHtml(p.satuan) + '</strong></p>' +
+      '<button type="button" class="btn btn-emerald" id="modalPreselectBtn" style="width:100%;">Sertakan di Form Reservasi</button>';
+
+    document.getElementById('productDetailModal').classList.add('open');
+    document.getElementById('modalPreselectBtn').addEventListener('click', function () {
+      document.getElementById('productDetailModal').classList.remove('open');
+      preselectProductForReservation(p.id);
+    });
+  }
+
+  function preselectProductForReservation(prodId) {
+    var chk = document.querySelector('.rsv-durian-chk[data-id="' + prodId + '"]');
+    if (chk) {
+      chk.checked = true;
+      var qtyInput = document.querySelector('.rsv-durian-qty[data-id="' + prodId + '"]');
+      if (qtyInput && Number(qtyInput.value) < 1) {
+        qtyInput.value = 1;
+      }
+      showToast('Durian ditandai pada form reservasi di bawah.');
+    } else {
+      showToast('Produk ini sedang habis, silakan pilih jenis durian lain saat reservasi.');
+    }
+    document.getElementById('reservasi').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function renderAreas(areas) {
+    var listEl = document.getElementById('publicVenueList');
+    var selectEl = document.getElementById('rsvArea');
+
+    if (!areas || areas.length === 0) {
+      listEl.innerHTML = '<div style="padding:20px; background:var(--cream-card); border-radius:16px;">Belum ada data area/saung yang tersedia.</div>';
+      selectEl.innerHTML = '<option value="">Belum ada saung tersedia</option>';
+      return;
+    }
+
+    var listHtml = '';
+    var selectHtml = '<option value="">-- Pilih Area / Saung --</option>';
+
+    for (var i = 0; i < areas.length; i++) {
+      var a = areas[i];
+      var statusBadge = a.status === 'Penuh' ? ' <span class="badge-pill badge-warn">Penuh</span>' : ' <span class="badge-pill badge-ok">Tersedia</span>';
+
+      listHtml += '<div class="venue-pill-card" data-area-id="' + escapeHtml(a.id) + '">' +
+        '<div class="venue-thumb">' + renderImageWithFallback(a.urlFoto, a.nama, 'card') + '</div>' +
+        '<div class="venue-info">' +
+          '<div class="venue-name">' + escapeHtml(a.nama) + statusBadge + '</div>' +
+          '<div class="venue-meta">Kapasitas: <strong>' + escapeHtml(a.kapasitas) + '</strong> &bull; ' + escapeHtml(a.fasilitas) + '</div>' +
+        '</div>' +
+        '<span class="venue-arrow" aria-hidden="true">' +
+          '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>' +
+        '</span>' +
+      '</div>';
+
+      if (a.status === 'Aktif') {
+        selectHtml += '<option value="' + escapeHtml(a.id) + '">' + escapeHtml(a.nama) + ' (' + escapeHtml(a.kapasitas) + ')</option>';
+      }
+    }
+
+    listEl.innerHTML = listHtml;
+    selectEl.innerHTML = selectHtml;
+
+    var cards = listEl.querySelectorAll('.venue-pill-card');
+    for (var j = 0; j < cards.length; j++) {
+      cards[j].addEventListener('click', function () {
+        var areaId = this.getAttribute('data-area-id');
+        var sel = document.getElementById('rsvArea');
+        sel.value = areaId;
+        document.getElementById('reservasi').scrollIntoView({ behavior: 'smooth' });
+        showToast('Area saung dipilih di form reservasi.');
+      });
+    }
+  }
+
+  function renderGalleryCategoryPills() {
+    var wrap = document.getElementById('galleryCategoryPills');
+    if (!wrap) return;
+    var html = '';
+    for (var i = 0; i < publicCache.galleryCategories.length; i++) {
+      var cat = publicCache.galleryCategories[i];
+      var activeCls = (cat === publicCache.galleryCategory) ? ' active' : '';
+      html += '<button type="button" class="filter-pill' + activeCls + '" data-gcat="' + escapeHtml(cat) + '">' + escapeHtml(cat) + '</button>';
+    }
+    wrap.innerHTML = html;
+
+    var btns = wrap.querySelectorAll('.filter-pill');
+    for (var j = 0; j < btns.length; j++) {
+      btns[j].addEventListener('click', function () {
+        publicCache.galleryCategory = this.getAttribute('data-gcat');
+        publicCache.galleryOffset = 0;
+        renderGalleryCategoryPills();
+        fetchPublicGallery(false);
+      });
+    }
+  }
+
+  function fetchPublicGallery(append) {
+    var cat = publicCache.galleryCategory;
+    var search = publicCache.gallerySearch;
+    var offset = append ? publicCache.galleryOffset : 0;
+    var key = makeProductCacheKey(cat, search, offset);
+
+    if (publicCache.galleryByKey[key]) {
+      var cached = publicCache.galleryByKey[key];
+      publicCache.loadedGallery = append
+        ? publicCache.loadedGallery.concat(cached.items || [])
+        : (cached.items || []);
+      renderGallery(publicCache.loadedGallery, cached.hasMore);
+      return;
+    }
+
+    var grid = document.getElementById('publicGalleryGrid');
+    if (!append) {
+      grid.innerHTML = '<div class="skeleton" style="height:240px;"></div><div class="skeleton" style="height:240px;"></div><div class="skeleton" style="height:240px;"></div><div class="skeleton" style="height:240px;"></div>';
+    }
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        publicCache.galleryByKey[key] = res;
+        publicCache.loadedGallery = append
+          ? publicCache.loadedGallery.concat(res.items || [])
+          : (res.items || []);
+        renderGallery(publicCache.loadedGallery, res.hasMore);
+      })
+      .withFailureHandler(function () {
+        showToast('Gagal memuat galeri foto durian.');
+      })
+      .getPublicGallery({
+        category: cat,
+        search: search,
+        limit: publicCache.pageSize,
+        offset: offset
+      });
+  }
+
+  function renderGallery(items, hasMore) {
+    var grid = document.getElementById('publicGalleryGrid');
+    var loadMoreBtn = document.getElementById('btnLoadMoreGallery');
+    if (!grid) return;
+
+    if (!items || items.length === 0) {
+      grid.innerHTML = '<div style="grid-column: 1 / -1; text-align: center; padding: 36px 16px; background: rgba(255,255,255,0.06); border-radius: 20px; color: var(--cream-bg);">Belum ada foto galeri yang cocok.</div>';
+      if (loadMoreBtn) loadMoreBtn.style.display = 'none';
+      return;
+    }
+
+    var html = '';
+    for (var i = 0; i < items.length; i++) {
+      var g = items[i];
+      html += '<article class="gallery-card" data-gidx="' + i + '">' +
+        '<div class="gallery-media">' +
+          renderImageWithFallback(g.urlFoto, g.judul, 'card') +
+          '<span class="gallery-cat-badge">' + escapeHtml(g.kategori) + '</span>' +
+        '</div>' +
+        '<div class="gallery-caption">' +
+          '<h3 class="gallery-title">' + escapeHtml(g.judul) + '</h3>' +
+          '<p class="gallery-desc">' + escapeHtml(g.keterangan || 'Koleksi foto Bale Durian.') + '</p>' +
+        '</div>' +
+      '</article>';
+    }
+
+    grid.innerHTML = html;
+    if (loadMoreBtn) loadMoreBtn.style.display = hasMore ? 'inline-flex' : 'none';
+
+    var cards = grid.querySelectorAll('.gallery-card');
+    for (var k = 0; k < cards.length; k++) {
+      cards[k].addEventListener('click', function () {
+        var idx = parseInt(this.getAttribute('data-gidx'), 10);
+        openGalleryLightbox(publicCache.loadedGallery[idx]);
+      });
+    }
+  }
+
+  function openGalleryLightbox(g) {
+    if (!g) return;
+    document.getElementById('lightboxTitle').textContent = g.judul;
+    document.getElementById('lightboxCategory').textContent = g.kategori || 'Galeri Durian';
+    document.getElementById('lightboxCaption').textContent = g.keterangan || '';
+    document.getElementById('lightboxMedia').innerHTML = renderImageWithFallback(g.urlFoto, g.judul, 'hero');
+    document.getElementById('galleryLightboxModal').classList.add('open');
+  }
+
+  function renderDurianPicker(list) {
+    var wrap = document.getElementById('rsvDurianPicker');
+    if (!list || list.length === 0) {
+      wrap.innerHTML = '<div style="font-size:0.85rem; color:var(--ink-muted);">Belum ada stok durian siap pesan saat ini.</div>';
+      return;
+    }
+
+    var html = '';
+    for (var i = 0; i < list.length; i++) {
+      var d = list[i];
+      html += '<label class="durian-pick-item">' +
+        '<span style="display:flex; align-items:center; gap:8px;">' +
+          '<input type="checkbox" class="rsv-durian-chk" data-id="' + escapeHtml(d.id) + '" data-nama="' + escapeHtml(d.nama) + '" data-satuan="' + escapeHtml(d.satuan) + '">' +
+          '<span><strong>' + escapeHtml(d.nama) + '</strong><br><small style="color:var(--ink-muted);">' + formatRupiah(d.harga) + '/' + escapeHtml(d.satuan) + '</small></span>' +
+        '</span>' +
+        '<input type="number" class="durian-pick-qty rsv-durian-qty" data-id="' + escapeHtml(d.id) + '" min="1" max="50" value="1" title="Jumlah">' +
+      '</label>';
+    }
+    wrap.innerHTML = html;
+  }
+
+  function setupEvents() {
+    var todayStr = new Date().toISOString().split('T')[0];
+    document.getElementById('rsvTanggal').value = todayStr;
+    document.getElementById('rsvTanggal').min = todayStr;
+
+    document.getElementById('btnMobileMenu').addEventListener('click', function () {
+      document.getElementById('mobileDrawer').classList.toggle('open');
+    });
+
+    var drawerItems = document.querySelectorAll('.drawer-nav-item');
+    for (var i = 0; i < drawerItems.length; i++) {
+      drawerItems[i].addEventListener('click', function () {
+        document.getElementById('mobileDrawer').classList.remove('open');
+      });
+    }
+
+    document.getElementById('btnNavSearch').addEventListener('click', function () {
+      document.getElementById('katalog').scrollIntoView({ behavior: 'smooth' });
+      setTimeout(function () {
+        document.getElementById('publicProductSearch').focus();
+      }, 350);
+    });
+
+    document.getElementById('btnPublicRefresh').addEventListener('click', function () {
+      publicCache.productsByKey = {};
+      publicCache.galleryByKey = {};
+      publicCache.areas = null;
+      publicCache.currentOffset = 0;
+      publicCache.galleryOffset = 0;
+      showToast('Menyegarkan data terbaru...');
+      initPublicApp(true);
+    });
+
+    document.getElementById('publicProductSearch').addEventListener('input', function () {
+      var val = this.value.trim();
+      clearTimeout(searchDebounceTimer);
+      searchDebounceTimer = setTimeout(function () {
+        publicCache.currentSearch = val;
+        publicCache.currentOffset = 0;
+        fetchPublicProducts(false);
+      }, 350);
+    });
+
+    document.getElementById('btnLoadMoreProducts').addEventListener('click', function () {
+      publicCache.currentOffset += publicCache.pageSize;
+      fetchPublicProducts(true);
+    });
+
+    document.getElementById('publicGallerySearch').addEventListener('input', function () {
+      var val = this.value.trim();
+      clearTimeout(galleryDebounceTimer);
+      galleryDebounceTimer = setTimeout(function () {
+        publicCache.gallerySearch = val;
+        publicCache.galleryOffset = 0;
+        fetchPublicGallery(false);
+      }, 350);
+    });
+
+    document.getElementById('btnLoadMoreGallery').addEventListener('click', function () {
+      publicCache.galleryOffset += publicCache.pageSize;
+      fetchPublicGallery(true);
+    });
+
+    document.getElementById('btnCloseDetailModal').addEventListener('click', function () {
+      document.getElementById('productDetailModal').classList.remove('open');
+    });
+
+    document.getElementById('btnCloseLightbox').addEventListener('click', function () {
+      document.getElementById('galleryLightboxModal').classList.remove('open');
+    });
+
+    document.getElementById('galleryLightboxModal').addEventListener('click', function (e) {
+      if (e.target === this) {
+        this.classList.remove('open');
+      }
+    });
+
+    document.getElementById('publicReservationForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var btn = document.getElementById('btnSubmitReservation');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan Reservasi...';
+
+      var selectedDurians = [];
+      var chks = document.querySelectorAll('.rsv-durian-chk');
+      for (var c = 0; c < chks.length; c++) {
+        if (chks[c].checked) {
+          var pid = chks[c].getAttribute('data-id');
+          var pnama = chks[c].getAttribute('data-nama');
+          var psat = chks[c].getAttribute('data-satuan');
+          var qEl = document.querySelector('.rsv-durian-qty[data-id="' + pid + '"]');
+          var qty = qEl ? (Number(qEl.value) || 1) : 1;
+          selectedDurians.push(pnama + ' (' + qty + ' ' + psat + ')');
+        }
+      }
+
+      var payload = {
+        namaPembeli: document.getElementById('rsvNama').value,
+        noWa: document.getElementById('rsvWa').value,
+        idTempat: document.getElementById('rsvArea').value,
+        tanggal: document.getElementById('rsvTanggal').value,
+        jam: document.getElementById('rsvJam').value,
+        jumlahOrang: document.getElementById('rsvJumlah').value,
+        pesananDurian: selectedDurians.join(', '),
+        catatan: document.getElementById('rsvCatatan').value
+      };
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          btn.disabled = false;
+          btn.textContent = 'Kirim Reservasi Tempat';
+
+          if (!res || !res.success) {
+            showToast(res ? res.message : 'Gagal mengirim reservasi.');
+            return;
+          }
+
+          var r = res.reservation;
+          document.getElementById('reservationFormWrap').style.display = 'none';
+          document.getElementById('reservationSuccessBox').style.display = 'block';
+          document.getElementById('successRsvKode').textContent = r.kode;
+          document.getElementById('successRsvSummary').innerHTML =
+            '<p><strong>Nama:</strong> ' + escapeHtml(r.namaPembeli) + ' (' + escapeHtml(r.noWa) + ')</p>' +
+            '<p><strong>Area/Saung:</strong> ' + escapeHtml(r.namaTempat) + ' (' + r.jumlahOrang + ' orang)</p>' +
+            '<p><strong>Jadwal:</strong> ' + escapeHtml(r.tanggal) + ' pukul ' + escapeHtml(r.jam) + '</p>' +
+            '<p><strong>Pesanan Durian:</strong> ' + escapeHtml(r.pesananDurian) + '</p>' +
+            '<p><strong>Catatan:</strong> ' + escapeHtml(r.catatan) + '</p>';
+
+          var waTarget = String(res.whatsappAdmin || '6281234567890').replace(/\D/g, '');
+          var waMsg = 'Halo Bale Durian, saya baru saja melakukan reservasi:\n' +
+            'Kode: ' + r.kode + '\n' +
+            'Nama: ' + r.namaPembeli + '\n' +
+            'Area/Saung: ' + r.namaTempat + '\n' +
+            'Tanggal/Jam: ' + r.tanggal + ' ' + r.jam + '\n' +
+            'Jumlah Orang: ' + r.jumlahOrang + '\n' +
+            'Pesanan Durian: ' + r.pesananDurian + '\n' +
+            'Mohon konfirmasinya ya. Terima kasih!';
+          document.getElementById('btnSendRsvWa').href = 'https://wa.me/' + waTarget + '?text=' + encodeURIComponent(waMsg);
+          showToast('Reservasi berhasil dicatat!');
+        })
+        .withFailureHandler(function (err) {
+          btn.disabled = false;
+          btn.textContent = 'Kirim Reservasi Tempat';
+          showToast('Terjadi kesalahan: ' + (err && err.message ? err.message : 'Gagal simpan.'));
+        })
+        .createReservation(payload);
+    });
+
+    document.getElementById('btnNewReservation').addEventListener('click', function () {
+      document.getElementById('publicReservationForm').reset();
+      document.getElementById('rsvTanggal').value = todayStr;
+      document.getElementById('reservationSuccessBox').style.display = 'none';
+      document.getElementById('reservationFormWrap').style.display = 'block';
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    setupEvents();
+    initPublicApp(false);
+  });
+})();
+</script>

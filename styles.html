@@ -1,0 +1,1430 @@
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --emerald-deep: #072824;
+    --emerald-main: #0B3B36;
+    --emerald-mid: #124C45;
+    --emerald-soft: #1B5E56;
+    --cream-bg: #F3E7D8;
+    --cream-card: #FBF7F1;
+    --cream-muted: #E6D6C3;
+    --sage-strip: #E4ECE6;
+    --gold-accent: #C99A3B;
+    --gold-light: #DFB761;
+    --ink-dark: #102522;
+    --ink-muted: #49605B;
+    --ink-light: #F7F1E8;
+    --border-cream: rgba(16, 37, 34, 0.12);
+    --border-emerald: rgba(243, 231, 216, 0.16);
+    --shadow-soft: 0 10px 30px rgba(7, 40, 36, 0.12);
+    --shadow-card: 0 14px 34px rgba(7, 40, 36, 0.18);
+    --radius-lg: 20px;
+    --radius-xl: 28px;
+    --radius-pill: 999px;
+    --transition: all 0.22s ease;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    font-size: 16px;
+  }
+
+  body {
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: var(--emerald-main);
+    color: var(--ink-dark);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  h1, h2, h3, .font-serif {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    letter-spacing: -0.01em;
+    line-height: 1.1;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  button, input, select, textarea {
+    font-family: inherit;
+    font-size: inherit;
+  }
+
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible {
+    outline: 2px solid var(--gold-accent);
+    outline-offset: 2px;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 0 20px;
+  }
+
+  /* ========================================================================
+     NAVBAR RESPONSIF + MOBILE DRAWER
+     ======================================================================== */
+  .navbar {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    background: rgba(11, 59, 54, 0.94);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border-emerald);
+  }
+
+  .navbar-inner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 70px;
+    gap: 14px;
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--ink-light);
+    flex-shrink: 0;
+  }
+
+  .brand-mark {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+    background: rgba(243, 231, 216, 0.12);
+    border: 1px solid rgba(243, 231, 216, 0.25);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--cream-bg);
+  }
+
+  .brand-text {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .brand-name {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1.05;
+    color: var(--cream-card);
+  }
+
+  .brand-sub {
+    font-size: 0.65rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(243, 231, 216, 0.72);
+  }
+
+  .nav-links {
+    display: none;
+    align-items: center;
+    gap: 26px;
+    color: rgba(243, 231, 216, 0.9);
+    font-size: 0.92rem;
+    font-weight: 500;
+  }
+
+  .nav-links a {
+    position: relative;
+    padding: 4px 0;
+    transition: var(--transition);
+  }
+
+  .nav-links a:hover {
+    color: var(--gold-light);
+  }
+
+  .nav-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .icon-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid var(--border-emerald);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--cream-bg);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: var(--transition);
+  }
+
+  .icon-btn:hover {
+    background: rgba(243, 231, 216, 0.16);
+    transform: translateY(-1px);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    border-radius: var(--radius-pill);
+    padding: 11px 22px;
+    font-weight: 600;
+    font-size: 0.92rem;
+    border: none;
+    cursor: pointer;
+    transition: var(--transition);
+    white-space: nowrap;
+  }
+
+  .btn:hover {
+    transform: translateY(-1px);
+  }
+
+  .btn:active {
+    transform: translateY(0);
+  }
+
+  .btn-cream {
+    background: var(--cream-bg);
+    color: var(--emerald-deep);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  }
+
+  .btn-cream:hover {
+    background: #FFFFFF;
+  }
+
+  .btn-emerald {
+    background: var(--emerald-main);
+    color: var(--cream-card);
+    box-shadow: 0 6px 18px rgba(11, 59, 54, 0.25);
+  }
+
+  .btn-emerald:hover {
+    background: var(--emerald-mid);
+  }
+
+  .btn-outline-cream {
+    background: transparent;
+    color: var(--cream-bg);
+    border: 1px solid rgba(243, 231, 216, 0.45);
+  }
+
+  .btn-outline-cream:hover {
+    background: rgba(243, 231, 216, 0.12);
+  }
+
+  .btn-outline-dark {
+    background: transparent;
+    color: var(--emerald-main);
+    border: 1px solid rgba(11, 59, 54, 0.3);
+  }
+
+  .btn-outline-dark:hover {
+    background: rgba(11, 59, 54, 0.08);
+  }
+
+  .btn-gold {
+    background: var(--gold-accent);
+    color: #FFFFFF;
+  }
+
+  .btn-gold:hover {
+    background: #B88B30;
+  }
+
+  .btn-danger {
+    background: #B9382C;
+    color: #FFFFFF;
+  }
+
+  .btn-danger:hover {
+    background: #9B2C22;
+  }
+
+  .btn-sm {
+    padding: 7px 14px;
+    font-size: 0.82rem;
+  }
+
+  .nav-cta-desktop {
+    display: none;
+  }
+
+  .hamburger-btn {
+    display: inline-flex;
+  }
+
+  .mobile-drawer {
+    display: none;
+    position: fixed;
+    inset: 70px 0 0 0;
+    background: rgba(7, 40, 36, 0.98);
+    z-index: 59;
+    padding: 24px 20px;
+    flex-direction: column;
+    gap: 14px;
+    animation: fadeIn 0.2s ease;
+  }
+
+  .mobile-drawer.open {
+    display: flex;
+  }
+
+  .mobile-drawer a, .mobile-drawer button.drawer-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: rgba(243, 231, 216, 0.07);
+    border: 1px solid rgba(243, 231, 216, 0.12);
+    color: var(--cream-bg);
+    font-weight: 600;
+    font-size: 1rem;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  /* ========================================================================
+     HERO SECTION (TERRAMOSS INSPIRED ARCH + BOTANICAL DEPTH)
+     ======================================================================== */
+  .hero {
+    background: radial-gradient(circle at 75% 35%, rgba(27, 94, 86, 0.72) 0%, var(--emerald-main) 55%, var(--emerald-deep) 100%);
+    color: var(--ink-light);
+    padding: 36px 0 56px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 32px;
+    align-items: center;
+  }
+
+  .eyebrow {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--gold-light);
+    margin-bottom: 12px;
+    display: inline-block;
+  }
+
+  .eyebrow-dark {
+    color: var(--emerald-soft);
+  }
+
+  .hero-title {
+    font-size: clamp(2.5rem, 6.5vw, 4.35rem);
+    font-weight: 700;
+    color: var(--cream-card);
+    margin-bottom: 16px;
+  }
+
+  .hero-desc {
+    font-size: 1rem;
+    color: rgba(243, 231, 216, 0.85);
+    max-width: 480px;
+    margin-bottom: 26px;
+  }
+
+  .hero-cta-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .hero-visual-wrap {
+    position: relative;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .hero-arch-backdrop {
+    position: absolute;
+    width: 78%;
+    height: 82%;
+    right: 8%;
+    top: 4%;
+    border-radius: 140px 140px 24px 24px;
+    background: linear-gradient(180deg, rgba(201, 154, 59, 0.22), rgba(18, 76, 69, 0.35));
+    border: 1px solid rgba(243, 231, 216, 0.2);
+    z-index: 1;
+  }
+
+  .hero-dome-frame {
+    position: relative;
+    z-index: 2;
+    width: min(380px, 100%);
+    aspect-ratio: 1 / 1.04;
+    border-radius: 50% 50% 42% 42%;
+    overflow: hidden;
+    border: 3px solid rgba(243, 231, 216, 0.32);
+    box-shadow: 0 24px 50px rgba(0, 0, 0, 0.38);
+    background: linear-gradient(155deg, #164C45 0%, #082925 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .hero-dome-frame img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .hero-pedestal {
+    position: absolute;
+    bottom: -10px;
+    width: min(340px, 88%);
+    height: 24px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(230, 214, 195, 0.36) 0%, rgba(7, 40, 36, 0) 75%);
+    z-index: 1;
+  }
+
+  /* ========================================================================
+     FEATURE STRIP (4 KEUNGGULAN)
+     ======================================================================== */
+  .feature-strip {
+    background: var(--sage-strip);
+    color: var(--ink-dark);
+    padding: 20px 0;
+    border-top: 1px solid rgba(255, 255, 255, 0.4);
+  }
+
+  .feature-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+  }
+
+  .feature-item {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 8px 10px;
+    border-radius: 14px;
+  }
+
+  .feature-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(11, 59, 54, 0.08);
+    color: var(--emerald-main);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .feature-label {
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--emerald-deep);
+    line-height: 1.25;
+  }
+
+  /* ========================================================================
+     ORGANIC WAVE DIVIDERS
+     ======================================================================== */
+  .wave-wrap {
+    display: block;
+    width: 100%;
+    line-height: 0;
+    overflow: hidden;
+  }
+
+  .wave-wrap svg {
+    display: block;
+    width: 100%;
+    height: 44px;
+  }
+
+  /* ========================================================================
+     SECTION ALUR KUNJUNGAN (CREAM ORGANIC)
+     ======================================================================== */
+  .section-cream {
+    background: var(--cream-bg);
+    color: var(--ink-dark);
+    padding: 52px 0;
+    position: relative;
+  }
+
+  .section-emerald {
+    background: var(--emerald-main);
+    color: var(--ink-light);
+    padding: 56px 0;
+    position: relative;
+  }
+
+  .story-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 32px;
+    align-items: center;
+  }
+
+  .organic-photo-card {
+    border-radius: 32px 120px 32px 32px;
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    background: linear-gradient(145deg, #164C45, #0B3B36);
+    box-shadow: var(--shadow-card);
+    position: relative;
+  }
+
+  .organic-photo-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .section-heading {
+    font-size: clamp(2rem, 4.5vw, 3rem);
+    font-weight: 700;
+    margin-bottom: 12px;
+  }
+
+  .section-sub {
+    color: var(--ink-muted);
+    font-size: 0.96rem;
+    margin-bottom: 22px;
+    max-width: 480px;
+  }
+
+  .section-emerald .section-sub {
+    color: rgba(243, 231, 216, 0.82);
+  }
+
+  .steps-timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    position: relative;
+    padding-left: 14px;
+  }
+
+  .steps-timeline::before {
+    content: '';
+    position: absolute;
+    left: 27px;
+    top: 20px;
+    bottom: 20px;
+    width: 2px;
+    background: rgba(11, 59, 54, 0.2);
+  }
+
+  .step-node {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .step-dot {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--cream-card);
+    border: 2px solid var(--emerald-main);
+    color: var(--emerald-main);
+    font-size: 0.78rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .step-text {
+    background: rgba(251, 247, 241, 0.75);
+    border: 1px solid rgba(11, 59, 54, 0.1);
+    padding: 10px 14px;
+    border-radius: 14px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--emerald-deep);
+    flex: 1;
+  }
+
+  /* ========================================================================
+     SHOWCASE PRODUK DURIAN (EMERALD SECTION + CREAM PRODUCT CARDS)
+     ======================================================================== */
+  .catalog-header {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    margin-bottom: 28px;
+  }
+
+  .catalog-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .search-box {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--border-emerald);
+    border-radius: var(--radius-pill);
+    padding: 8px 16px;
+    min-width: 240px;
+    flex: 1;
+    max-width: 380px;
+    color: var(--cream-bg);
+  }
+
+  .search-box input {
+    background: transparent;
+    border: none;
+    color: var(--cream-bg);
+    width: 100%;
+    outline: none;
+    font-size: 0.9rem;
+  }
+
+  .search-box input::placeholder {
+    color: rgba(243, 231, 216, 0.58);
+  }
+
+  .filter-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .filter-pill {
+    padding: 7px 15px;
+    border-radius: var(--radius-pill);
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid var(--border-emerald);
+    color: rgba(243, 231, 216, 0.85);
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: var(--transition);
+  }
+
+  .filter-pill:hover {
+    background: rgba(243, 231, 216, 0.16);
+  }
+
+  .filter-pill.active {
+    background: var(--cream-bg);
+    color: var(--emerald-deep);
+    border-color: var(--cream-bg);
+  }
+
+  .product-grid {
+    display: grid;
+    grid-template-columns: repeat(1, 1fr);
+    gap: 20px;
+  }
+
+  .product-card {
+    background: var(--cream-card);
+    color: var(--ink-dark);
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: var(--shadow-card);
+    display: flex;
+    flex-direction: column;
+    transition: var(--transition);
+    border: 1px solid rgba(255, 255, 255, 0.45);
+  }
+
+  .product-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 18px 38px rgba(0, 0, 0, 0.28);
+  }
+
+  .product-media {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    background: linear-gradient(150deg, #164C45, #0B3B36);
+    overflow: hidden;
+  }
+
+  .product-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.35s ease;
+  }
+
+  .product-card:hover .product-media img {
+    transform: scale(1.04);
+  }
+
+  .product-badge {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    padding: 4px 11px;
+    border-radius: var(--radius-pill);
+    font-size: 0.74rem;
+    font-weight: 700;
+    background: rgba(7, 40, 36, 0.86);
+    color: var(--cream-bg);
+    backdrop-filter: blur(6px);
+  }
+
+  .product-badge.habis {
+    background: rgba(185, 56, 44, 0.92);
+    color: #FFF;
+  }
+
+  .product-body {
+    padding: 16px 18px 18px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    gap: 8px;
+  }
+
+  .product-cat {
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--emerald-soft);
+  }
+
+  .product-title {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 1.42rem;
+    font-weight: 700;
+    color: var(--emerald-deep);
+    line-height: 1.15;
+  }
+
+  .product-desc {
+    font-size: 0.85rem;
+    color: var(--ink-muted);
+    flex: 1;
+  }
+
+  .product-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(11, 59, 54, 0.1);
+    margin-top: 4px;
+  }
+
+  .product-price {
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--emerald-deep);
+  }
+
+  .product-unit {
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--ink-muted);
+  }
+
+  .product-action-btn {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    border: 1px solid rgba(11, 59, 54, 0.18);
+    background: var(--cream-bg);
+    color: var(--emerald-main);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: var(--transition);
+    flex-shrink: 0;
+  }
+
+  .product-action-btn:hover {
+    background: var(--emerald-main);
+    color: var(--cream-card);
+  }
+
+  /* ========================================================================
+     SHOWCASE TEMPAT / SAUNG (KARTU KANAN ALA CARE GUIDES)
+     ======================================================================== */
+  .venue-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 28px;
+    align-items: start;
+  }
+
+  .venue-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .venue-pill-card {
+    background: var(--cream-card);
+    border: 1px solid var(--border-cream);
+    border-radius: 18px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    box-shadow: 0 6px 18px rgba(11, 59, 54, 0.06);
+    cursor: pointer;
+    transition: var(--transition);
+  }
+
+  .venue-pill-card:hover {
+    transform: translateX(4px);
+    border-color: var(--emerald-main);
+    box-shadow: var(--shadow-soft);
+  }
+
+  .venue-thumb {
+    width: 58px;
+    height: 58px;
+    border-radius: 14px;
+    overflow: hidden;
+    background: var(--emerald-main);
+    flex-shrink: 0;
+  }
+
+  .venue-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .venue-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .venue-name {
+    font-weight: 700;
+    font-size: 1rem;
+    color: var(--emerald-deep);
+  }
+
+  .venue-meta {
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+    margin-top: 2px;
+  }
+
+  .venue-arrow {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--cream-bg);
+    color: var(--emerald-main);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  /* ========================================================================
+     FORM RESERVASI & MODAL
+     ======================================================================== */
+  .reservation-card {
+    background: var(--cream-card);
+    color: var(--ink-dark);
+    border-radius: var(--radius-xl);
+    padding: 26px 22px;
+    box-shadow: var(--shadow-card);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .form-group label {
+    font-size: 0.84rem;
+    font-weight: 600;
+    color: var(--emerald-deep);
+  }
+
+  .form-control {
+    width: 100%;
+    padding: 11px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(11, 59, 54, 0.22);
+    background: #FFFFFF;
+    color: var(--ink-dark);
+    font-size: 0.94rem;
+    transition: var(--transition);
+  }
+
+  .form-control:focus {
+    border-color: var(--emerald-main);
+    box-shadow: 0 0 0 3px rgba(11, 59, 54, 0.12);
+    outline: none;
+  }
+
+  .durian-picker-list {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 8px;
+    max-height: 220px;
+    overflow-y: auto;
+    padding: 4px;
+  }
+
+  .durian-pick-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 12px;
+    border: 1px solid rgba(11, 59, 54, 0.15);
+    background: #FFFFFF;
+    font-size: 0.86rem;
+  }
+
+  .durian-pick-qty {
+    width: 72px;
+    padding: 5px 8px;
+    border-radius: 8px;
+    border: 1px solid rgba(11, 59, 54, 0.25);
+    text-align: center;
+  }
+
+  /* ========================================================================
+     FOOTER
+     ======================================================================== */
+  .footer {
+    background: var(--emerald-deep);
+    color: rgba(243, 231, 216, 0.85);
+    padding: 48px 0 28px;
+    border-top: 1px solid var(--border-emerald);
+  }
+
+  .footer-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 28px;
+    margin-bottom: 32px;
+  }
+
+  .footer-heading {
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--cream-card);
+    margin-bottom: 12px;
+  }
+
+  .footer-links {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 0.88rem;
+  }
+
+  .footer-links a:hover {
+    color: var(--gold-light);
+  }
+
+  .footer-bottom {
+    padding-top: 20px;
+    border-top: 1px solid rgba(243, 231, 216, 0.12);
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 0.8rem;
+    color: rgba(243, 231, 216, 0.6);
+  }
+
+  /* ========================================================================
+     MODAL DIALOG & TOAST
+     ======================================================================== */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 24, 21, 0.72);
+    backdrop-filter: blur(4px);
+    z-index: 90;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .modal-box {
+    background: var(--cream-card);
+    color: var(--ink-dark);
+    border-radius: 24px;
+    width: 100%;
+    max-width: 600px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 24px;
+    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.4);
+    animation: fadeIn 0.2s ease;
+  }
+
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-cream);
+  }
+
+  .modal-title {
+    font-size: 1.55rem;
+    font-weight: 700;
+    color: var(--emerald-deep);
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    z-index: 100;
+    background: var(--emerald-deep);
+    color: var(--cream-card);
+    padding: 12px 18px;
+    border-radius: 14px;
+    border: 1px solid var(--gold-accent);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
+    font-size: 0.9rem;
+    font-weight: 500;
+    display: none;
+    max-width: 340px;
+  }
+
+  .toast.show {
+    display: block;
+    animation: fadeIn 0.2s ease;
+  }
+
+  /* ========================================================================
+     ADMIN PANEL SPECIFICS (GRID 2-4 KOLOM & FLUID RESPONSIVE TABLE)
+     ======================================================================== */
+  body.admin-body {
+    background: #F4EFE7;
+    color: var(--ink-dark);
+  }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin-bottom: 22px;
+  }
+
+  .metric-card {
+    background: #FFFFFF;
+    border: 1px solid var(--border-cream);
+    border-radius: 18px;
+    padding: 16px;
+    box-shadow: 0 4px 14px rgba(11, 59, 54, 0.05);
+    transition: var(--transition);
+  }
+
+  .metric-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-soft);
+  }
+
+  .metric-label {
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--ink-muted);
+    margin-bottom: 6px;
+  }
+
+  .metric-value {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 1.9rem;
+    font-weight: 700;
+    color: var(--emerald-deep);
+    line-height: 1;
+  }
+
+  .admin-panel-card {
+    background: #FFFFFF;
+    border: 1px solid var(--border-cream);
+    border-radius: 20px;
+    padding: 18px;
+    box-shadow: 0 6px 20px rgba(11, 59, 54, 0.05);
+  }
+
+  .admin-tabs {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    margin-bottom: 18px;
+  }
+
+  .admin-tab {
+    padding: 9px 16px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border-cream);
+    background: #FFFFFF;
+    color: var(--ink-muted);
+    font-weight: 600;
+    font-size: 0.88rem;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: var(--transition);
+  }
+
+  .admin-tab.active {
+    background: var(--emerald-main);
+    color: var(--cream-card);
+    border-color: var(--emerald-main);
+  }
+
+  /* Fluid Table Typography (anti teks kepotong di HP) */
+  .fluid-table-wrap {
+    width: 100%;
+    overflow-x: auto;
+  }
+
+  .fluid-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: clamp(0.72rem, 1.8vw, 0.88rem);
+  }
+
+  .fluid-table th {
+    text-align: left;
+    padding: 10px 8px;
+    background: #F6F1E9;
+    color: var(--emerald-deep);
+    font-weight: 700;
+    border-bottom: 2px solid var(--border-cream);
+    white-space: nowrap;
+  }
+
+  .fluid-table td {
+    padding: 11px 8px;
+    border-bottom: 1px solid rgba(16, 37, 34, 0.08);
+    vertical-align: top;
+    word-break: break-word;
+    white-space: normal;
+  }
+
+  .fluid-table tr:hover td {
+    background: rgba(243, 231, 216, 0.35);
+  }
+
+  .badge-pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: var(--radius-pill);
+    font-size: 0.74rem;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .badge-ok { background: #E1F2E8; color: #125E36; }
+  .badge-warn { background: #FDF0D5; color: #8C5B00; }
+  .badge-danger { background: #FADFD9; color: #9C2B1E; }
+  .badge-muted { background: #EAEAEA; color: #4A4A4A; }
+
+  .upload-preview-box {
+    width: 100%;
+    max-height: 180px;
+    border-radius: 14px;
+    border: 1px dashed rgba(11, 59, 54, 0.3);
+    background: #FBF7F1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    min-height: 110px;
+  }
+
+  .upload-preview-box img {
+    max-width: 100%;
+    max-height: 178px;
+    object-fit: cover;
+  }
+
+  .skeleton {
+    background: linear-gradient(90deg, rgba(255,255,255,0.08) 25%, rgba(255,255,255,0.18) 50%, rgba(255,255,255,0.08) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s infinite;
+    border-radius: 16px;
+  }
+
+  @keyframes shimmer {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ========================================================================
+     GALERI FOTO DURIAN & LIGHTBOX
+     ======================================================================== */
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+  }
+
+  .gallery-card {
+    background: rgba(251, 247, 241, 0.08);
+    border: 1px solid rgba(243, 231, 216, 0.16);
+    border-radius: 20px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: var(--transition);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .gallery-card:hover {
+    transform: translateY(-4px);
+    border-color: var(--gold-light);
+    box-shadow: 0 16px 32px rgba(0, 0, 0, 0.28);
+  }
+
+  .gallery-media {
+    position: relative;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    background: var(--emerald-deep);
+  }
+
+  .gallery-media img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.35s ease;
+  }
+
+  .gallery-card:hover .gallery-media img {
+    transform: scale(1.05);
+  }
+
+  .gallery-cat-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    padding: 4px 10px;
+    border-radius: var(--radius-pill);
+    background: rgba(7, 40, 36, 0.84);
+    color: var(--cream-bg);
+    font-size: 0.7rem;
+    font-weight: 700;
+    backdrop-filter: blur(6px);
+  }
+
+  .gallery-caption {
+    padding: 12px 14px;
+    color: var(--cream-card);
+  }
+
+  .gallery-title {
+    font-family: 'Cormorant Garamond', Georgia, serif;
+    font-size: 1.2rem;
+    font-weight: 700;
+    line-height: 1.15;
+    margin-bottom: 4px;
+  }
+
+  .gallery-desc {
+    font-size: 0.8rem;
+    color: rgba(243, 231, 216, 0.78);
+    line-height: 1.4;
+  }
+
+  .lightbox-box {
+    max-width: 760px;
+    background: var(--emerald-deep);
+    color: var(--cream-card);
+    border: 1px solid rgba(243, 231, 216, 0.2);
+  }
+
+  .lightbox-img-wrap {
+    border-radius: 16px;
+    overflow: hidden;
+    background: #051B18;
+    max-height: 65vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 14px;
+  }
+
+  .lightbox-img-wrap img {
+    width: 100%;
+    max-height: 64vh;
+    object-fit: contain;
+  }
+
+  .location-qr-card {
+    margin-top: 22px;
+    background: var(--cream-card);
+    border: 1px solid var(--border-cream);
+    border-radius: 20px;
+    padding: 16px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    box-shadow: var(--shadow-soft);
+    flex-wrap: wrap;
+  }
+
+  .location-qr-box {
+    width: 118px;
+    height: 118px;
+    padding: 8px;
+    background: #FFFFFF;
+    border-radius: 14px;
+    border: 1px solid rgba(11, 59, 54, 0.16);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .location-qr-box svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  .location-qr-info {
+    flex: 1;
+    min-width: 190px;
+  }
+
+  .location-qr-title {
+    font-weight: 700;
+    font-size: 0.98rem;
+    color: var(--emerald-deep);
+    margin-bottom: 4px;
+  }
+
+  .location-qr-meta {
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+    margin-bottom: 10px;
+  }
+
+  /* ========================================================================
+     BREAKPOINTS LAPTOP & DESKTOP
+     ======================================================================== */
+  @media (min-width: 640px) {
+    .product-grid {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .gallery-grid {
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+    }
+    .form-grid.two-col {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .durian-picker-list {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (min-width: 768px) {
+    .nav-links {
+      display: flex;
+    }
+    .nav-cta-desktop {
+      display: inline-flex;
+    }
+    .hamburger-btn {
+      display: none;
+    }
+    .hero {
+      padding: 56px 0 72px;
+    }
+    .hero-grid {
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 44px;
+    }
+    .feature-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .story-grid {
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: 44px;
+    }
+    .venue-grid {
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: 40px;
+    }
+    .footer-grid {
+      grid-template-columns: 1.3fr 1fr 1fr 1.2fr;
+    }
+    .metrics-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .product-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+    .gallery-grid {
+      grid-template-columns: repeat(4, 1fr);
+    }
+  }
+</style>
