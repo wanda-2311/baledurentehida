@@ -75,15 +75,46 @@
     '</svg>';
   }
 
+  function extractDriveFileId(url) {
+    var raw = String(url || '').trim();
+    if (!raw) return '';
+    var m = raw.match(/\/file\/d\/([a-zA-Z0-9_-]{10,})/);
+    if (m) return m[1];
+    m = raw.match(/lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]{10,})/);
+    if (m) return m[1];
+    m = raw.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
+    if (m) return m[1];
+    return '';
+  }
+
+  function normalizeDisplayImageUrl(url) {
+    var raw = String(url || '').trim();
+    if (!raw) return '';
+    var fileId = extractDriveFileId(raw);
+    if (fileId) {
+      return 'https://drive.google.com/thumbnail?id=' + fileId + '&sz=w1200';
+    }
+    return raw;
+  }
+
   function renderImageWithFallback(url, altText, fallbackType) {
-    if (url && url.trim() !== '') {
-      return '<img src="' + escapeHtml(url) + '" alt="' + escapeHtml(altText) + '" data-fb-type="' + escapeHtml(fallbackType) + '" data-fb-label="' + escapeHtml(altText) + '" loading="lazy" onerror="window.__baleHandleImgErr(this)">';
+    var cleanUrl = normalizeDisplayImageUrl(url);
+    if (cleanUrl !== '') {
+      var driveId = extractDriveFileId(url);
+      var altUrl = driveId ? ('https://lh3.googleusercontent.com/d/' + driveId + '=w1200') : '';
+      return '<img src="' + escapeHtml(cleanUrl) + '" alt="' + escapeHtml(altText) + '" referrerpolicy="no-referrer" data-fb-type="' + escapeHtml(fallbackType) + '" data-fb-label="' + escapeHtml(altText) + '" data-fb-alt="' + escapeHtml(altUrl) + '" loading="lazy" onerror="window.__baleHandleImgErr(this)">';
     }
     return getSvgFallbackMarkup(fallbackType, altText);
   }
 
   window.__baleHandleImgErr = function (imgEl) {
     if (!imgEl || !imgEl.parentNode) return;
+    var altSrc = imgEl.getAttribute('data-fb-alt') || '';
+    if (altSrc && imgEl.getAttribute('data-fb-tried') !== '1') {
+      imgEl.setAttribute('data-fb-tried', '1');
+      imgEl.src = altSrc;
+      return;
+    }
     var type = imgEl.getAttribute('data-fb-type') || 'card';
     var label = imgEl.getAttribute('data-fb-label') || 'Bale Durian';
     imgEl.parentNode.innerHTML = getSvgFallbackMarkup(type, label);

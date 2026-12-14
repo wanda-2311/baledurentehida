@@ -3,7 +3,7 @@
  * Ganti GAS_API_URL dengan URL Web App (/exec) dari Google Apps Script Anda.
  */
 window.BALE_DURIAN_CONFIG = {
-  GAS_API_URL: 'https://script.google.com/macros/s/GANTI_DENGAN_ID_DEPLOYMENT_ANDA/exec'
+  GAS_API_URL: 'https://script.google.com/macros/s/AKfycbxv3acaLuO6ioSOccB2XoRhcd6ybd6lArXBTmmJRz0czcjbStexxRTbGj7RXai5M3Bf/exec'
 };
 
 /**

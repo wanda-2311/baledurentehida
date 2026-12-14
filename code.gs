@@ -323,6 +323,8 @@ function getStoreSettingsMap_() {
       map[k] = v;
     }
   }
+  map.HERO_IMAGE_URL = normalizeImageUrl_(map.HERO_IMAGE_URL);
+  map.TEMPAT_IMAGE_URL = normalizeImageUrl_(map.TEMPAT_IMAGE_URL);
   return map;
 }
 
@@ -358,8 +360,8 @@ function saveStoreSettings(token, payload) {
       WHATSAPP_ADMIN: normalizePhoneWA_(payload.whatsappAdmin) || '6281234567890',
       ALAMAT_TOKO: sanitizeText_(payload.alamatToko),
       JAM_BUKA: sanitizeText_(payload.jamBuka),
-      HERO_IMAGE_URL: sanitizeText_(payload.heroImageUrl),
-      TEMPAT_IMAGE_URL: sanitizeText_(payload.tempatImageUrl),
+      HERO_IMAGE_URL: normalizeImageUrl_(payload.heroImageUrl),
+      TEMPAT_IMAGE_URL: normalizeImageUrl_(payload.tempatImageUrl),
       MAPS_URL: sanitizeText_(payload.mapsUrl) || 'https://maps.app.goo.gl/y7rCPHQgNmJtpYLN9'
     };
 
@@ -461,7 +463,7 @@ function getPublicProducts(params) {
     var satuan = sanitizeText_(row[COL_PRODUK.SATUAN]) || 'Kg';
     var stok = toNumberSafe_(row[COL_PRODUK.STOK], 0);
     var status = sanitizeText_(row[COL_PRODUK.STATUS]) || 'Tersedia';
-    var urlFoto = sanitizeText_(row[COL_PRODUK.URL_FOTO]);
+    var urlFoto = normalizeImageUrl_(row[COL_PRODUK.URL_FOTO]);
 
     categoriesMap[kat] = true;
 
@@ -535,7 +537,7 @@ function getPublicAreas(params) {
       kapasitas: kapasitas,
       fasilitas: fasilitas,
       status: status,
-      urlFoto: sanitizeText_(row[COL_TEMPAT.URL_FOTO]),
+      urlFoto: normalizeImageUrl_(row[COL_TEMPAT.URL_FOTO]),
       updatedAt: formatCellDateTime_(row[COL_TEMPAT.UPDATED_AT])
     });
   }
@@ -760,7 +762,7 @@ function getAdminProducts(token, params) {
       satuan: sanitizeText_(row[COL_PRODUK.SATUAN]) || 'Kg',
       stok: toNumberSafe_(row[COL_PRODUK.STOK], 0),
       status: status,
-      urlFoto: sanitizeText_(row[COL_PRODUK.URL_FOTO]),
+      urlFoto: normalizeImageUrl_(row[COL_PRODUK.URL_FOTO]),
       updatedAt: formatCellDateTime_(row[COL_PRODUK.UPDATED_AT])
     });
   }
@@ -792,7 +794,7 @@ function saveAdminProduct(token, payload) {
   var satuan = sanitizeText_(payload.satuan) || 'Kg';
   var stok = Math.max(0, toNumberSafe_(payload.stok, 0));
   var status = sanitizeText_(payload.status) || 'Tersedia';
-  var urlFoto = sanitizeText_(payload.urlFoto);
+  var urlFoto = normalizeImageUrl_(payload.urlFoto);
   var isEdit = Boolean(payload.isEdit);
   var targetId = sanitizeText_(payload.id);
 
@@ -897,7 +899,7 @@ function getAdminAreas(token, params) {
       kapasitas: kapasitas,
       fasilitas: fasilitas,
       status: status,
-      urlFoto: sanitizeText_(row[COL_TEMPAT.URL_FOTO]),
+      urlFoto: normalizeImageUrl_(row[COL_TEMPAT.URL_FOTO]),
       updatedAt: formatCellDateTime_(row[COL_TEMPAT.UPDATED_AT])
     });
   }
@@ -923,7 +925,7 @@ function saveAdminArea(token, payload) {
   var kapasitas = sanitizeText_(payload.kapasitas) || '4 - 6 Orang';
   var fasilitas = sanitizeText_(payload.fasilitas);
   var status = sanitizeText_(payload.status) || 'Aktif';
-  var urlFoto = sanitizeText_(payload.urlFoto);
+  var urlFoto = normalizeImageUrl_(payload.urlFoto);
   var isEdit = Boolean(payload.isEdit);
   var targetId = sanitizeText_(payload.id);
 
@@ -1122,7 +1124,7 @@ function uploadImageToDrive(token, fileData) {
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
 
   var fileId = file.getId();
-  var publicUrl = 'https://lh3.googleusercontent.com/d/' + fileId;
+  var publicUrl = 'https://drive.google.com/thumbnail?id=' + fileId + '&sz=w1200';
 
   return {
     success: true,
@@ -1158,7 +1160,7 @@ function getPublicGallery(params) {
     var judul = sanitizeText_(row[COL_GALERI.JUDUL]);
     var keterangan = sanitizeText_(row[COL_GALERI.KETERANGAN]);
     var kat = sanitizeText_(row[COL_GALERI.KATEGORI]) || 'Panen Segar';
-    var urlFoto = sanitizeText_(row[COL_GALERI.URL_FOTO]);
+    var urlFoto = normalizeImageUrl_(row[COL_GALERI.URL_FOTO]);
 
     categoriesMap[kat] = true;
 
@@ -1228,7 +1230,7 @@ function getAdminGallery(token, params) {
       judul: judul,
       keterangan: keterangan,
       kategori: kategori,
-      urlFoto: sanitizeText_(row[COL_GALERI.URL_FOTO]),
+      urlFoto: normalizeImageUrl_(row[COL_GALERI.URL_FOTO]),
       status: status,
       updatedAt: formatCellDateTime_(row[COL_GALERI.UPDATED_AT])
     });
@@ -1254,7 +1256,7 @@ function saveAdminGallery(token, payload) {
   var judul = sanitizeText_(payload.judul);
   var keterangan = sanitizeText_(payload.keterangan);
   var kategori = sanitizeText_(payload.kategori) || 'Panen Segar';
-  var urlFoto = sanitizeText_(payload.urlFoto);
+  var urlFoto = normalizeImageUrl_(payload.urlFoto);
   var status = sanitizeText_(payload.status) || 'Tampil';
   var isEdit = Boolean(payload.isEdit);
   var targetId = sanitizeText_(payload.id);
@@ -1359,4 +1361,26 @@ function formatCellDateTime_(val) {
     return Utilities.formatDate(val, tz, 'yyyy-MM-dd HH:mm:ss');
   }
   return sanitizeText_(val);
+}
+
+function extractDriveFileId_(url) {
+  var raw = sanitizeText_(url);
+  if (!raw) return '';
+  var m = raw.match(/\/file\/d\/([a-zA-Z0-9_-]{10,})/);
+  if (m) return m[1];
+  m = raw.match(/lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]{10,})/);
+  if (m) return m[1];
+  m = raw.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
+  if (m) return m[1];
+  return '';
+}
+
+function normalizeImageUrl_(url) {
+  var raw = sanitizeText_(url);
+  if (!raw) return '';
+  var fileId = extractDriveFileId_(raw);
+  if (fileId) {
+    return 'https://drive.google.com/thumbnail?id=' + fileId + '&sz=w1200';
+  }
+  return raw;
 }

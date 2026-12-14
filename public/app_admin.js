@@ -119,10 +119,50 @@
     reader.readAsDataURL(file);
   }
 
+  function extractDriveFileId(url) {
+    var raw = String(url || '').trim();
+    if (!raw) return '';
+    var m = raw.match(/\/file\/d\/([a-zA-Z0-9_-]{10,})/);
+    if (m) return m[1];
+    m = raw.match(/lh3\.googleusercontent\.com\/d\/([a-zA-Z0-9_-]{10,})/);
+    if (m) return m[1];
+    m = raw.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
+    if (m) return m[1];
+    return '';
+  }
+
+  function normalizeDisplayImageUrl(url) {
+    var raw = String(url || '').trim();
+    if (!raw) return '';
+    var fileId = extractDriveFileId(raw);
+    if (fileId) {
+      return 'https://drive.google.com/thumbnail?id=' + fileId + '&sz=w1200';
+    }
+    return raw;
+  }
+
+  function renderAdminImageTag(url, styleAttr, altText) {
+    var cleanUrl = normalizeDisplayImageUrl(url);
+    var driveId = extractDriveFileId(url);
+    var altUrl = driveId ? ('https://lh3.googleusercontent.com/d/' + driveId + '=w1200') : '';
+    return '<img src="' + escapeHtml(cleanUrl) + '" alt="' + escapeHtml(altText || 'Foto') + '" referrerpolicy="no-referrer" data-fb-alt="' + escapeHtml(altUrl) + '" style="' + escapeHtml(styleAttr || '') + '" onerror="window.__baleAdminImgErr(this)">';
+  }
+
+  window.__baleAdminImgErr = function (imgEl) {
+    if (!imgEl || !imgEl.parentNode) return;
+    var altSrc = imgEl.getAttribute('data-fb-alt') || '';
+    if (altSrc && imgEl.getAttribute('data-fb-tried') !== '1') {
+      imgEl.setAttribute('data-fb-tried', '1');
+      imgEl.src = altSrc;
+      return;
+    }
+    imgEl.parentNode.innerHTML = '<span style="font-size:0.74rem; color:var(--ink-muted);">Gagal muat foto</span>';
+  };
+
   function renderPreviewBox(boxId, url) {
     var box = document.getElementById(boxId);
     if (url && url.trim() !== '') {
-      box.innerHTML = '<img src="' + escapeHtml(url) + '" alt="Preview">';
+      box.innerHTML = renderAdminImageTag(url, '', 'Preview');
     } else {
       box.innerHTML = '<span style="font-size:0.82rem; color:var(--ink-muted);">Belum ada foto dipilih</span>';
     }
@@ -380,8 +420,8 @@
     for (var i = 0; i < items.length; i++) {
       var p = items[i];
       var thumb = p.urlFoto
-        ? '<img src="' + escapeHtml(p.urlFoto) + '" alt="" style="width:46px; height:46px; border-radius:10px; object-fit:cover; background:#0B3B36;">'
-        : '<div style="width:46px; height:46px; border-radius:10px; background:#0B3B36; color:#F3E7D8; display:flex; align-items:center; justify-content:center; font-size:0.7rem;">Foto</div>';
+        ? '<div style="width:46px; height:46px; border-radius:10px; overflow:hidden; background:#0B3B36; display:flex; align-items:center; justify-content:center; flex-shrink:0;">' + renderAdminImageTag(p.urlFoto, 'width:46px; height:46px; object-fit:cover;', p.nama) + '</div>'
+        : '<div style="width:46px; height:46px; border-radius:10px; background:#0B3B36; color:#F3E7D8; display:flex; align-items:center; justify-content:center; font-size:0.7rem; flex-shrink:0;">Foto</div>';
       var stBadge = (p.status === 'Tersedia' && p.stok > 0) ? 'badge-ok' : 'badge-danger';
 
       html += '<tr>' +
@@ -510,8 +550,8 @@
     for (var i = 0; i < items.length; i++) {
       var a = items[i];
       var thumb = a.urlFoto
-        ? '<img src="' + escapeHtml(a.urlFoto) + '" alt="" style="width:46px; height:46px; border-radius:10px; object-fit:cover; background:#0B3B36;">'
-        : '<div style="width:46px; height:46px; border-radius:10px; background:#0B3B36; color:#F3E7D8; display:flex; align-items:center; justify-content:center; font-size:0.7rem;">Foto</div>';
+        ? '<div style="width:46px; height:46px; border-radius:10px; overflow:hidden; background:#0B3B36; display:flex; align-items:center; justify-content:center; flex-shrink:0;">' + renderAdminImageTag(a.urlFoto, 'width:46px; height:46px; object-fit:cover;', a.nama) + '</div>'
+        : '<div style="width:46px; height:46px; border-radius:10px; background:#0B3B36; color:#F3E7D8; display:flex; align-items:center; justify-content:center; font-size:0.7rem; flex-shrink:0;">Foto</div>';
       var stBadge = a.status === 'Aktif' ? 'badge-ok' : (a.status === 'Penuh' ? 'badge-warn' : 'badge-muted');
 
       html += '<tr>' +
@@ -637,8 +677,8 @@
     for (var i = 0; i < items.length; i++) {
       var g = items[i];
       var thumb = g.urlFoto
-        ? '<img src="' + escapeHtml(g.urlFoto) + '" alt="" style="width:52px; height:46px; border-radius:10px; object-fit:cover; background:#0B3B36;">'
-        : '<div style="width:52px; height:46px; border-radius:10px; background:#0B3B36; color:#F3E7D8; display:flex; align-items:center; justify-content:center; font-size:0.7rem;">Foto</div>';
+        ? '<div style="width:52px; height:46px; border-radius:10px; overflow:hidden; background:#0B3B36; display:flex; align-items:center; justify-content:center; flex-shrink:0;">' + renderAdminImageTag(g.urlFoto, 'width:52px; height:46px; object-fit:cover;', g.judul) + '</div>'
+        : '<div style="width:52px; height:46px; border-radius:10px; background:#0B3B36; color:#F3E7D8; display:flex; align-items:center; justify-content:center; font-size:0.7rem; flex-shrink:0;">Foto</div>';
       var stBadge = g.status === 'Tampil' ? 'badge-ok' : 'badge-muted';
 
       html += '<tr>' +
