@@ -10,10 +10,12 @@
     produk: {},
     tempat: {},
     galeri: {},
+    ulasan: {},
     rsvOffset: 0,
     prodOffset: 0,
     areaOffset: 0,
     galOffset: 0,
+    revOffset: 0,
     pageSize: 10,
     lastRsvItems: [],
     lastProdItems: [],
@@ -25,6 +27,7 @@
   var timerProd = null;
   var timerArea = null;
   var timerGal = null;
+  var timerRev = null;
 
   function escapeHtml(str) {
     if (str === null || str === undefined) return '';
@@ -243,12 +246,14 @@
     document.getElementById('tabPanelProduk').style.display = (tabName === 'produk') ? 'block' : 'none';
     document.getElementById('tabPanelTempat').style.display = (tabName === 'tempat') ? 'block' : 'none';
     document.getElementById('tabPanelGaleri').style.display = (tabName === 'galeri') ? 'block' : 'none';
+    document.getElementById('tabPanelUlasan').style.display = (tabName === 'ulasan') ? 'block' : 'none';
     document.getElementById('tabPanelPengaturan').style.display = (tabName === 'pengaturan') ? 'block' : 'none';
 
     if (tabName === 'reservasi') loadReservations(false);
     if (tabName === 'produk') loadProducts(false);
     if (tabName === 'tempat') loadAreas(false);
     if (tabName === 'galeri') loadGallery(false);
+    if (tabName === 'ulasan') loadReviews(false);
     if (tabName === 'pengaturan') loadSummary(false);
   }
 
@@ -424,9 +429,13 @@
         : '<div style="width:46px; height:46px; border-radius:10px; background:#0B3B36; color:#F3E7D8; display:flex; align-items:center; justify-content:center; font-size:0.7rem; flex-shrink:0;">Foto</div>';
       var stBadge = (p.status === 'Tersedia' && p.stok > 0) ? 'badge-ok' : 'badge-danger';
 
+      var ratingText = (Number(p.reviewCount) > 0)
+        ? ('Rating: ' + Number(p.avgRating).toFixed(1) + ' (' + p.reviewCount + ' ulasan)')
+        : 'Belum ada ulasan';
+
       html += '<tr>' +
         '<td><div style="display:flex; align-items:center; gap:8px;">' + thumb + '<div><strong>' + escapeHtml(p.id) + '</strong></div></div></td>' +
-        '<td><strong>' + escapeHtml(p.nama) + '</strong><br><small style="color:var(--emerald-soft);">' + escapeHtml(p.kategori) + '</small><br><small style="color:var(--ink-muted);">' + escapeHtml(p.deskripsi) + '</small></td>' +
+        '<td><strong>' + escapeHtml(p.nama) + '</strong><br><small style="color:var(--emerald-soft);">' + escapeHtml(p.kategori) + ' &bull; ' + escapeHtml(ratingText) + '</small><br><small style="color:var(--ink-muted);">' + escapeHtml(p.deskripsi) + '</small></td>' +
         '<td><strong>' + formatRupiah(p.harga) + '</strong><br><small>per ' + escapeHtml(p.satuan) + '</small></td>' +
         '<td><span class="badge-pill ' + stBadge + '">' + escapeHtml(p.status) + '</span><br><small>Stok: ' + p.stok + ' ' + escapeHtml(p.satuan) + '</small></td>' +
         '<td><small style="color:var(--ink-muted);">' + escapeHtml(p.updatedAt || '-') + '</small></td>' +
@@ -758,6 +767,123 @@
   }
 
   /* ========================================================================
+     MODERASI ULASAN & RATING PRODUK (ADMIN)
+     ======================================================================== */
+  function renderAdminStarsSvg(rating) {
+    var count = Math.max(1, Math.min(5, Number(rating) || 5));
+    var html = '<span class="rating-stars">';
+    for (var s = 1; s <= 5; s++) {
+      var fillCol = (s <= count) ? '#C99A3B' : 'none';
+      var strokeCol = (s <= count) ? '#C99A3B' : '#C9BDAE';
+      html += '<svg width="13" height="13" viewBox="0 0 24 24" fill="' + fillCol + '" stroke="' + strokeCol + '" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>';
+    }
+    html += '</span>';
+    return html;
+  }
+
+  function loadReviews(force) {
+    var search = document.getElementById('revSearchInput').value.trim();
+    var status = document.getElementById('revStatusFilter').value;
+    var offset = adminCache.revOffset;
+    var key = search + '||' + status + '||' + offset;
+
+    if (!force && adminCache.ulasan[key]) {
+      renderReviewsTable(adminCache.ulasan[key]);
+      return;
+    }
+
+    document.getElementById('adminRevTableBody').innerHTML = '<tr><td colspan="6" style="text-align:center; padding:24px;">Memuat ulasan &amp; rating...</td></tr>';
+    window.baleApiCall('getAdminReviews', {
+      token: adminCache.token,
+      params: {
+        search: search,
+        status: status,
+        limit: adminCache.pageSize,
+        offset: offset
+      }
+    }, 'POST')
+      .then(function (res) {
+        adminCache.ulasan[key] = res;
+        renderReviewsTable(res);
+      })
+      .catch(handleAuthError);
+  }
+
+  function renderReviewsTable(res) {
+    var tbody = document.getElementById('adminRevTableBody');
+    var items = res.items || [];
+
+    if (items.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:24px; color:var(--ink-muted);">Belum ada ulasan atau komentar yang cocok.</td></tr>';
+      renderPagination('revPaginationWrap', res);
+      return;
+    }
+
+    var html = '';
+    for (var i = 0; i < items.length; i++) {
+      var rv = items[i];
+      var stBadge = rv.status === 'Tampil' ? 'badge-ok' : 'badge-muted';
+
+      html += '<tr>' +
+        '<td><strong>' + escapeHtml(rv.id) + '</strong><br><small style="color:var(--emerald-soft);">' + escapeHtml(rv.namaProduk) + ' (' + escapeHtml(rv.idProduk) + ')</small></td>' +
+        '<td><strong>' + escapeHtml(rv.namaPengulas) + '</strong><br>' + renderAdminStarsSvg(rv.rating) + ' <small>(' + rv.rating + '/5)</small></td>' +
+        '<td>' + escapeHtml(rv.komentar) + '</td>' +
+        '<td>' +
+          '<span class="badge-pill ' + stBadge + '" style="margin-bottom:6px;">' + escapeHtml(rv.status) + '</span><br>' +
+          '<select class="form-control rev-status-sel" data-id="' + escapeHtml(rv.id) + '" style="padding:4px 8px; font-size:0.78rem; min-width:110px;">' +
+            '<option value="Tampil"' + (rv.status === 'Tampil' ? ' selected' : '') + '>Tampil</option>' +
+            '<option value="Sembunyi"' + (rv.status === 'Sembunyi' ? ' selected' : '') + '>Sembunyi</option>' +
+          '</select>' +
+        '</td>' +
+        '<td><small style="color:var(--ink-muted);">Dibuat: ' + escapeHtml(rv.createdAt || '-') + '</small><br><small style="color:var(--emerald-soft);">Diperbarui: ' + escapeHtml(rv.updatedAt || '-') + '</small></td>' +
+        '<td><button type="button" class="btn btn-danger btn-sm btn-del-rev" data-id="' + escapeHtml(rv.id) + '">Hapus</button></td>' +
+      '</tr>';
+    }
+    tbody.innerHTML = html;
+
+    var sels = tbody.querySelectorAll('.rev-status-sel');
+    for (var j = 0; j < sels.length; j++) {
+      sels[j].addEventListener('change', function () {
+        var id = this.getAttribute('data-id');
+        var newStatus = this.value;
+        window.baleApiCall('updateAdminReviewStatus', {
+          token: adminCache.token,
+          id: id,
+          newStatus: newStatus
+        }, 'POST')
+          .then(function (resp) {
+            showToast(resp.message);
+            adminCache.ulasan = {};
+            adminCache.produk = {};
+            loadReviews(true);
+          })
+          .catch(handleAuthError);
+      });
+    }
+
+    var delBtns = tbody.querySelectorAll('.btn-del-rev');
+    for (var k = 0; k < delBtns.length; k++) {
+      delBtns[k].addEventListener('click', function () {
+        var id = this.getAttribute('data-id');
+        if (!confirm('Hapus ulasan ' + id + ' secara permanen?')) return;
+        window.baleApiCall('deleteAdminReview', { token: adminCache.token, id: id }, 'POST')
+          .then(function (resp) {
+            showToast(resp.message);
+            adminCache.ulasan = {};
+            adminCache.produk = {};
+            loadReviews(true);
+          })
+          .catch(handleAuthError);
+      });
+    }
+
+    renderPagination('revPaginationWrap', res,
+      function () { adminCache.revOffset = Math.max(0, adminCache.revOffset - adminCache.pageSize); loadReviews(false); },
+      function () { adminCache.revOffset += adminCache.pageSize; loadReviews(false); }
+    );
+  }
+
+  /* ========================================================================
      EVENT LISTENERS
      ======================================================================== */
   function setupAdminEvents() {
@@ -802,6 +928,7 @@
       adminCache.produk = {};
       adminCache.tempat = {};
       adminCache.galeri = {};
+      adminCache.ulasan = {};
       document.getElementById('adminMobileDrawer').classList.remove('open');
       showLoginView();
     }
@@ -834,12 +961,14 @@
       adminCache.produk = {};
       adminCache.tempat = {};
       adminCache.galeri = {};
+      adminCache.ulasan = {};
       showToast('Menyegarkan data dari Google Sheets...');
       loadSummary(true);
       if (adminCache.activeTab === 'reservasi') loadReservations(true);
       if (adminCache.activeTab === 'produk') loadProducts(true);
       if (adminCache.activeTab === 'tempat') loadAreas(true);
       if (adminCache.activeTab === 'galeri') loadGallery(true);
+      if (adminCache.activeTab === 'ulasan') loadReviews(true);
     });
 
     // Search & filter listeners
@@ -873,6 +1002,14 @@
     });
     document.getElementById('galStatusFilter').addEventListener('change', function () {
       adminCache.galOffset = 0; loadGallery(false);
+    });
+
+    document.getElementById('revSearchInput').addEventListener('input', function () {
+      clearTimeout(timerRev);
+      timerRev = setTimeout(function () { adminCache.revOffset = 0; loadReviews(false); }, 350);
+    });
+    document.getElementById('revStatusFilter').addEventListener('change', function () {
+      adminCache.revOffset = 0; loadReviews(false);
     });
 
     // Modal Galeri events

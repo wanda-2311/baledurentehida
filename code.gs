@@ -66,6 +66,18 @@ var COL_GALERI = {
   UPDATED_AT: 6
 };
 
+var COL_ULASAN = {
+  ID: 0,
+  ID_PRODUK: 1,
+  NAMA_PRODUK: 2,
+  NAMA_PENGULAS: 3,
+  RATING: 4,
+  KOMENTAR: 5,
+  STATUS: 6,
+  CREATED_AT: 7,
+  UPDATED_AT: 8
+};
+
 /**
  * Router utama Google Apps Script Web App.
  * - Jika ada parameter ?action=... : melayani JSON API untuk frontend Vercel.
@@ -126,6 +138,7 @@ function dispatchGetAction_(action, params) {
   if (action === 'publicProducts') return getPublicProducts(params);
   if (action === 'publicAreas') return getPublicAreas(params);
   if (action === 'publicGallery') return getPublicGallery(params);
+  if (action === 'publicProductReviews') return getPublicProductReviews(params);
   throw new Error('Action GET tidak dikenal: ' + action);
 }
 
@@ -137,6 +150,8 @@ function dispatchPostAction_(action, req) {
   if (action === 'publicProducts') return getPublicProducts(params);
   if (action === 'publicAreas') return getPublicAreas(params);
   if (action === 'publicGallery') return getPublicGallery(params);
+  if (action === 'getPublicProductReviews') return getPublicProductReviews(params);
+  if (action === 'createProductReview') return createProductReview(req.payload || {});
   if (action === 'createReservation') return createReservation(req.payload || {});
 
   if (action === 'verifyAdminLogin') return verifyAdminLogin(req.password);
@@ -160,6 +175,10 @@ function dispatchPostAction_(action, req) {
   if (action === 'saveAdminGallery') return saveAdminGallery(token, req.payload || {});
   if (action === 'deleteAdminGallery') return deleteAdminGallery(token, req.id);
 
+  if (action === 'getAdminReviews') return getAdminReviews(token, params);
+  if (action === 'updateAdminReviewStatus') return updateAdminReviewStatus(token, req.id, req.newStatus);
+  if (action === 'deleteAdminReview') return deleteAdminReview(token, req.id);
+
   if (action === 'saveStoreSettings') return saveStoreSettings(token, req.payload || {});
   if (action === 'uploadImageToDrive') return uploadImageToDrive(token, req.fileData || {});
 
@@ -179,7 +198,7 @@ function include(filename) {
 function ensureInitialized_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   if (!ss) return;
-  if (!ss.getSheetByName(SHEET_NAMES.PRODUK) || !ss.getSheetByName(SHEET_NAMES.PENGATURAN) || !ss.getSheetByName(SHEET_NAMES.GALERI)) {
+  if (!ss.getSheetByName(SHEET_NAMES.PRODUK) || !ss.getSheetByName(SHEET_NAMES.PENGATURAN) || !ss.getSheetByName(SHEET_NAMES.GALERI) || !ss.getSheetByName(SHEET_NAMES.ULASAN)) {
     setupDatabase();
   }
   var props = PropertiesService.getScriptProperties();
@@ -448,6 +467,7 @@ function getPublicProducts(params) {
   var offset = Math.max(0, toNumberSafe_(params.offset, 0));
 
   var rows = readSheetRows_(SHEET_NAMES.PRODUK);
+  var ratingMap = getProductRatingSummaryMap_();
   var categoriesMap = { 'Semua': true };
   var filtered = [];
 
@@ -464,6 +484,7 @@ function getPublicProducts(params) {
     var stok = toNumberSafe_(row[COL_PRODUK.STOK], 0);
     var status = sanitizeText_(row[COL_PRODUK.STATUS]) || 'Tersedia';
     var urlFoto = normalizeImageUrl_(row[COL_PRODUK.URL_FOTO]);
+    var ratingInfo = ratingMap[id] || { avgRating: 0, reviewCount: 0 };
 
     categoriesMap[kat] = true;
 
@@ -485,6 +506,8 @@ function getPublicProducts(params) {
       stok: stok,
       status: status,
       urlFoto: urlFoto,
+      avgRating: ratingInfo.avgRating,
+      reviewCount: ratingInfo.reviewCount,
       updatedAt: formatCellDateTime_(row[COL_PRODUK.UPDATED_AT])
     });
   }
@@ -734,6 +757,7 @@ function getAdminProducts(token, params) {
   var offset = Math.max(0, toNumberSafe_(params.offset, 0));
 
   var rows = readSheetRows_(SHEET_NAMES.PRODUK);
+  var ratingMap = getProductRatingSummaryMap_();
   var filtered = [];
 
   for (var i = 0; i < rows.length; i++) {
@@ -747,6 +771,7 @@ function getAdminProducts(token, params) {
     var nama = sanitizeText_(row[COL_PRODUK.NAMA]);
     var kategori = sanitizeText_(row[COL_PRODUK.KATEGORI]);
     var deskripsi = sanitizeText_(row[COL_PRODUK.DESKRIPSI]);
+    var ratingInfo = ratingMap[id] || { avgRating: 0, reviewCount: 0 };
 
     if (search) {
       var hay = (id + ' ' + nama + ' ' + kategori + ' ' + deskripsi).toLowerCase();
@@ -763,6 +788,8 @@ function getAdminProducts(token, params) {
       stok: toNumberSafe_(row[COL_PRODUK.STOK], 0),
       status: status,
       urlFoto: normalizeImageUrl_(row[COL_PRODUK.URL_FOTO]),
+      avgRating: ratingInfo.avgRating,
+      reviewCount: ratingInfo.reviewCount,
       updatedAt: formatCellDateTime_(row[COL_PRODUK.UPDATED_AT])
     });
   }
@@ -1318,6 +1345,271 @@ function deleteAdminGallery(token, id) {
       }
     }
     return { success: false, message: 'Foto galeri tidak ditemukan.' };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/* ==========================================================================
+   ULASAN & RATING PRODUK DURIAN (PUBLIK & ADMIN MODERASI)
+   ========================================================================== */
+
+function getProductRatingSummaryMap_() {
+  var rows = readSheetRows_(SHEET_NAMES.ULASAN);
+  var acc = {};
+  for (var i = 0; i < rows.length; i++) {
+    var row = rows[i];
+    var idProd = sanitizeText_(row[COL_ULASAN.ID_PRODUK]);
+    var status = sanitizeText_(row[COL_ULASAN.STATUS]) || 'Tampil';
+    if (!idProd || status !== 'Tampil') continue;
+    var rating = Math.max(1, Math.min(5, toNumberSafe_(row[COL_ULASAN.RATING], 5)));
+    if (!acc[idProd]) {
+      acc[idProd] = { sum: 0, count: 0 };
+    }
+    acc[idProd].sum += rating;
+    acc[idProd].count += 1;
+  }
+
+  var result = {};
+  var keys = Object.keys(acc);
+  for (var j = 0; j < keys.length; j++) {
+    var k = keys[j];
+    var avg = Math.round((acc[k].sum / acc[k].count) * 10) / 10;
+    result[k] = {
+      avgRating: avg,
+      reviewCount: acc[k].count
+    };
+  }
+  return result;
+}
+
+function getPublicProductReviews(params) {
+  params = params || {};
+  var idProduk = sanitizeText_(params.idProduk);
+  var limit = Math.max(1, Math.min(50, toNumberSafe_(params.limit, 5)));
+  var offset = Math.max(0, toNumberSafe_(params.offset, 0));
+
+  var rows = readSheetRows_(SHEET_NAMES.ULASAN);
+  var filtered = [];
+  var sumRating = 0;
+
+  for (var i = 0; i < rows.length; i++) {
+    var row = rows[i];
+    var id = sanitizeText_(row[COL_ULASAN.ID]);
+    if (!id) continue;
+
+    var prodId = sanitizeText_(row[COL_ULASAN.ID_PRODUK]);
+    var status = sanitizeText_(row[COL_ULASAN.STATUS]) || 'Tampil';
+    if (status !== 'Tampil') continue;
+    if (idProduk && prodId !== idProduk) continue;
+
+    var rating = Math.max(1, Math.min(5, toNumberSafe_(row[COL_ULASAN.RATING], 5)));
+    sumRating += rating;
+
+    filtered.push({
+      id: id,
+      idProduk: prodId,
+      namaProduk: sanitizeText_(row[COL_ULASAN.NAMA_PRODUK]),
+      namaPengulas: sanitizeText_(row[COL_ULASAN.NAMA_PENGULAS]) || 'Pembeli',
+      rating: rating,
+      komentar: sanitizeText_(row[COL_ULASAN.KOMENTAR]),
+      createdAt: formatCellDateTime_(row[COL_ULASAN.CREATED_AT])
+    });
+  }
+
+  filtered.reverse();
+  var total = filtered.length;
+  var avgRating = total > 0 ? Math.round((sumRating / total) * 10) / 10 : 0;
+  var items = filtered.slice(offset, offset + limit);
+
+  return {
+    items: items,
+    total: total,
+    avgRating: avgRating,
+    limit: limit,
+    offset: offset,
+    hasMore: (offset + items.length) < total
+  };
+}
+
+function createProductReview(payload) {
+  ensureInitialized_();
+  payload = payload || {};
+
+  var idProduk = sanitizeText_(payload.idProduk);
+  var namaPengulas = sanitizeText_(payload.namaPengulas);
+  var rating = Math.round(toNumberSafe_(payload.rating, 0));
+  var komentar = sanitizeText_(payload.komentar);
+
+  if (!idProduk) {
+    return { success: false, message: 'Produk durian tidak valid.' };
+  }
+  if (!namaPengulas) {
+    return { success: false, message: 'Mohon isi nama Anda terlebih dahulu.' };
+  }
+  if (rating < 1 || rating > 5) {
+    return { success: false, message: 'Pilih rating bintang antara 1 sampai 5.' };
+  }
+  if (!komentar) {
+    return { success: false, message: 'Mohon tulis komentar ulasan Anda.' };
+  }
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var prodRows = readSheetRows_(SHEET_NAMES.PRODUK);
+    var namaProduk = '';
+    for (var i = 0; i < prodRows.length; i++) {
+      if (sanitizeText_(prodRows[i][COL_PRODUK.ID]) === idProduk) {
+        namaProduk = sanitizeText_(prodRows[i][COL_PRODUK.NAMA]);
+        break;
+      }
+    }
+    if (!namaProduk) {
+      return { success: false, message: 'Jenis durian tidak ditemukan.' };
+    }
+
+    var sheet = ss.getSheetByName(SHEET_NAMES.ULASAN);
+    var tz = Session.getScriptTimeZone() || 'Asia/Jakarta';
+    var periodYm = Utilities.formatDate(new Date(), tz, 'yyyyMM');
+    var newId = generateNextId_(sheet, COL_ULASAN.ID, 'ULN', periodYm, 3);
+    var nowStr = nowFormatted_();
+
+    sheet.appendRow([
+      newId,
+      idProduk,
+      namaProduk,
+      namaPengulas,
+      rating,
+      komentar,
+      'Tampil',
+      nowStr,
+      nowStr
+    ]);
+
+    var summaryMap = getProductRatingSummaryMap_();
+    var summary = summaryMap[idProduk] || { avgRating: rating, reviewCount: 1 };
+
+    return {
+      success: true,
+      message: 'Terima kasih! Ulasan & rating Anda berhasil ditambahkan.',
+      review: {
+        id: newId,
+        idProduk: idProduk,
+        namaProduk: namaProduk,
+        namaPengulas: namaPengulas,
+        rating: rating,
+        komentar: komentar,
+        createdAt: nowStr
+      },
+      avgRating: summary.avgRating,
+      reviewCount: summary.reviewCount
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getAdminReviews(token, params) {
+  requireAdminAuth_(token);
+  params = params || {};
+  var search = sanitizeText_(params.search).toLowerCase();
+  var statusFilter = sanitizeText_(params.status) || 'Semua';
+  var limit = Math.max(1, Math.min(50, toNumberSafe_(params.limit, 10)));
+  var offset = Math.max(0, toNumberSafe_(params.offset, 0));
+
+  var rows = readSheetRows_(SHEET_NAMES.ULASAN);
+  var filtered = [];
+
+  for (var i = 0; i < rows.length; i++) {
+    var row = rows[i];
+    var id = sanitizeText_(row[COL_ULASAN.ID]);
+    if (!id) continue;
+
+    var status = sanitizeText_(row[COL_ULASAN.STATUS]) || 'Tampil';
+    if (statusFilter !== 'Semua' && status !== statusFilter) continue;
+
+    var idProduk = sanitizeText_(row[COL_ULASAN.ID_PRODUK]);
+    var namaProduk = sanitizeText_(row[COL_ULASAN.NAMA_PRODUK]);
+    var namaPengulas = sanitizeText_(row[COL_ULASAN.NAMA_PENGULAS]);
+    var komentar = sanitizeText_(row[COL_ULASAN.KOMENTAR]);
+
+    if (search) {
+      var hay = (id + ' ' + idProduk + ' ' + namaProduk + ' ' + namaPengulas + ' ' + komentar).toLowerCase();
+      if (hay.indexOf(search) === -1) continue;
+    }
+
+    filtered.push({
+      id: id,
+      idProduk: idProduk,
+      namaProduk: namaProduk,
+      namaPengulas: namaPengulas,
+      rating: Math.max(1, Math.min(5, toNumberSafe_(row[COL_ULASAN.RATING], 5))),
+      komentar: komentar,
+      status: status,
+      createdAt: formatCellDateTime_(row[COL_ULASAN.CREATED_AT]),
+      updatedAt: formatCellDateTime_(row[COL_ULASAN.UPDATED_AT])
+    });
+  }
+
+  filtered.reverse();
+  var total = filtered.length;
+  var items = filtered.slice(offset, offset + limit);
+
+  return {
+    items: items,
+    total: total,
+    limit: limit,
+    offset: offset,
+    hasMore: (offset + items.length) < total
+  };
+}
+
+function updateAdminReviewStatus(token, id, newStatus) {
+  requireAdminAuth_(token);
+  var targetId = sanitizeText_(id);
+  if (newStatus !== 'Tampil' && newStatus !== 'Sembunyi') {
+    return { success: false, message: 'Status ulasan tidak valid.' };
+  }
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName(SHEET_NAMES.ULASAN);
+    var rows = readSheetRows_(SHEET_NAMES.ULASAN);
+    for (var i = 0; i < rows.length; i++) {
+      if (sanitizeText_(rows[i][COL_ULASAN.ID]) === targetId) {
+        sheet.getRange(i + 2, COL_ULASAN.STATUS + 1).setValue(newStatus);
+        sheet.getRange(i + 2, COL_ULASAN.UPDATED_AT + 1).setValue(nowFormatted_());
+        return { success: true, message: 'Status ulasan ' + targetId + ' diubah ke ' + newStatus + '.' };
+      }
+    }
+    return { success: false, message: 'Ulasan tidak ditemukan.' };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function deleteAdminReview(token, id) {
+  requireAdminAuth_(token);
+  var targetId = sanitizeText_(id);
+  if (!targetId) return { success: false, message: 'ID ulasan tidak valid.' };
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sheet = ss.getSheetByName(SHEET_NAMES.ULASAN);
+    var rows = readSheetRows_(SHEET_NAMES.ULASAN);
+    for (var i = 0; i < rows.length; i++) {
+      if (sanitizeText_(rows[i][COL_ULASAN.ID]) === targetId) {
+        sheet.deleteRow(i + 2);
+        return { success: true, message: 'Ulasan berhasil dihapus.' };
+      }
+    }
+    return { success: false, message: 'Ulasan tidak ditemukan.' };
   } finally {
     lock.releaseLock();
   }

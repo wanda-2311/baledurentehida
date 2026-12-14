@@ -15,7 +15,8 @@ var SHEET_NAMES = {
   TEMPAT: 'AreaTempat',
   RESERVASI: 'Reservasi',
   PENGATURAN: 'Pengaturan',
-  GALERI: 'GaleriDurian'
+  GALERI: 'GaleriDurian',
+  ULASAN: 'UlasanDurian'
 };
 
 var DRIVE_FOLDER_NAME = 'BaleDurianMedia';
@@ -228,6 +229,44 @@ function setupDatabase() {
     ]
   ];
   ensureSheetSafe_(ss, SHEET_NAMES.GALERI, galeriHeaders, galeriSamples, '#0B3B36');
+
+  // 6. UlasanDurian (Indeks 0..8)
+  var ulasanHeaders = [
+    'ID Ulasan',
+    'ID Produk',
+    'Nama Produk',
+    'Nama Pengulas',
+    'Rating',
+    'Komentar',
+    'Status',
+    'Waktu Dibuat',
+    'Diperbarui'
+  ];
+  var ulasanSamples = [
+    [
+      'ULN-' + periodYm + '-001',
+      'DUR-' + periodYm + '-001',
+      'Durian Musang King',
+      'Raka Pratama',
+      5,
+      'Dagingnya tebal sekali, kuning legit dan ada pahit manis khas Musang King. Saungnya juga sejuk!',
+      'Tampil',
+      nowStr,
+      nowStr
+    ],
+    [
+      'ULN-' + periodYm + '-002',
+      'DUR-' + periodYm + '-002',
+      'Durian Black Thorn (Duri Hitam)',
+      'Sari Dewi',
+      5,
+      'Teksturnya super creamy dan aromanya harum banget. Pasti pesan lagi kalau ke Bale Durian.',
+      'Tampil',
+      nowStr,
+      nowStr
+    ]
+  ];
+  ensureSheetSafe_(ss, SHEET_NAMES.ULASAN, ulasanHeaders, ulasanSamples, '#0B3B36');
 
   // Pastikan Password Admin terinisialisasi di Script Properties jika belum ada
   var props = PropertiesService.getScriptProperties();

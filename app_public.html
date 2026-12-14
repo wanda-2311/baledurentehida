@@ -6,6 +6,7 @@
     settings: null,
     productsByKey: {},
     galleryByKey: {},
+    reviewsByProd: {},
     areas: null,
     availableProducts: [],
     currentCategory: 'Semua',
@@ -294,6 +295,30 @@
       });
   }
 
+  function renderStarIconsSvg(rating, size) {
+    var sz = size || 14;
+    var filledCount = Math.round(Number(rating) || 0);
+    var html = '<span class="rating-stars" aria-label="Rating ' + escapeHtml(rating || 0) + ' dari 5">';
+    for (var s = 1; s <= 5; s++) {
+      var fillCol = (s <= filledCount) ? '#C99A3B' : 'none';
+      var strokeCol = (s <= filledCount) ? '#C99A3B' : '#C9BDAE';
+      html += '<svg width="' + sz + '" height="' + sz + '" viewBox="0 0 24 24" fill="' + fillCol + '" stroke="' + strokeCol + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>';
+    }
+    html += '</span>';
+    return html;
+  }
+
+  function renderProductRatingSummary(p) {
+    var count = Number(p.reviewCount) || 0;
+    var avg = Number(p.avgRating) || 0;
+    if (count > 0) {
+      return renderStarIconsSvg(avg, 14) +
+        '<span class="rating-score">' + avg.toFixed(1) + '</span>' +
+        '<span>(' + count + ' ulasan)</span>';
+    }
+    return renderStarIconsSvg(0, 14) + '<span>Belum ada ulasan</span>';
+  }
+
   function renderProducts(items, hasMore) {
     var grid = document.getElementById('publicProductGrid');
     var loadMoreBtn = document.getElementById('btnLoadMoreProducts');
@@ -319,6 +344,7 @@
         '<div class="product-body">' +
           '<span class="product-cat">' + escapeHtml(p.kategori) + '</span>' +
           '<h3 class="product-title">' + escapeHtml(p.nama) + '</h3>' +
+          '<div class="rating-summary-row btn-open-reviews" data-idx="' + i + '" title="Lihat &amp; beri ulasan">' + renderProductRatingSummary(p) + '</div>' +
           '<p class="product-desc">' + escapeHtml(p.deskripsi || 'Durian pilihan segar.') + '</p>' +
           '<div class="product-footer">' +
             '<div>' +
@@ -326,7 +352,7 @@
               '<div class="product-unit">per ' + escapeHtml(p.satuan) + '</div>' +
             '</div>' +
             '<div style="display:flex; gap:6px;">' +
-              '<button type="button" class="product-action-btn btn-detail-product" data-idx="' + i + '" title="Lihat Detail">' +
+              '<button type="button" class="product-action-btn btn-detail-product" data-idx="' + i + '" title="Detail &amp; Ulasan">' +
                 '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>' +
               '</button>' +
               '<button type="button" class="product-action-btn btn-pick-product" data-id="' + escapeHtml(p.id) + '" title="Pesan Durian Ini">' +
@@ -341,7 +367,7 @@
     grid.innerHTML = html;
     loadMoreBtn.style.display = hasMore ? 'inline-flex' : 'none';
 
-    var detailBtns = grid.querySelectorAll('.btn-detail-product');
+    var detailBtns = grid.querySelectorAll('.btn-detail-product, .btn-open-reviews');
     for (var d = 0; d < detailBtns.length; d++) {
       detailBtns[d].addEventListener('click', function () {
         var idx = parseInt(this.getAttribute('data-idx'), 10);
@@ -362,6 +388,14 @@
     if (!p) return;
     document.getElementById('detailModalTitle').textContent = p.nama;
     var body = document.getElementById('detailModalBody');
+
+    var starButtonsHtml = '';
+    for (var s = 1; s <= 5; s++) {
+      starButtonsHtml += '<button type="button" class="star-pick-btn active" data-star="' + s + '" aria-label="Beri ' + s + ' bintang">' +
+        '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>' +
+      '</button>';
+    }
+
     body.innerHTML =
       '<div style="border-radius:16px; overflow:hidden; aspect-ratio:16/10; margin-bottom:14px; background:#0B3B36;">' +
         renderImageWithFallback(p.urlFoto, p.nama, 'card') +
@@ -370,15 +404,168 @@
         '<span class="badge-pill badge-ok">' + escapeHtml(p.kategori) + '</span>' +
         '<strong style="font-size:1.15rem; color:var(--emerald-deep);">' + formatRupiah(p.harga) + ' / ' + escapeHtml(p.satuan) + '</strong>' +
       '</div>' +
-      '<p style="color:var(--ink-muted); font-size:0.94rem; margin-bottom:14px;">' + escapeHtml(p.deskripsi || 'Durian segar pilihan.') + '</p>' +
-      '<p style="font-size:0.86rem; margin-bottom:16px;">Status: <strong>' + escapeHtml(p.status) + '</strong> &bull; Sisa Stok: <strong>' + p.stok + ' ' + escapeHtml(p.satuan) + '</strong></p>' +
-      '<button type="button" class="btn btn-emerald" id="modalPreselectBtn" style="width:100%;">Sertakan di Form Reservasi</button>';
+      '<p style="color:var(--ink-muted); font-size:0.94rem; margin-bottom:10px;">' + escapeHtml(p.deskripsi || 'Durian segar pilihan.') + '</p>' +
+      '<p style="font-size:0.86rem; margin-bottom:14px;">Status: <strong>' + escapeHtml(p.status) + '</strong> &bull; Sisa Stok: <strong>' + p.stok + ' ' + escapeHtml(p.satuan) + '</strong></p>' +
+      '<button type="button" class="btn btn-emerald" id="modalPreselectBtn" style="width:100%;">Sertakan di Form Reservasi</button>' +
+      '<div class="reviews-section">' +
+        '<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">' +
+          '<h4 style="font-family:\'Cormorant Garamond\', Georgia, serif; font-size:1.35rem; color:var(--emerald-deep);">Ulasan &amp; Rating Pembeli</h4>' +
+          '<div class="rating-summary-row" id="detailRatingSummary">' + renderProductRatingSummary(p) + '</div>' +
+        '</div>' +
+        '<form class="review-form-box" id="productReviewForm">' +
+          '<div class="form-group" style="margin-bottom:10px;">' +
+            '<label>Beri Rating Anda</label>' +
+            '<div class="star-picker" id="reviewStarPicker">' + starButtonsHtml + '</div>' +
+            '<input type="hidden" id="revRatingValue" value="5">' +
+          '</div>' +
+          '<div class="form-group" style="margin-bottom:10px;">' +
+            '<label for="revAuthorName">Nama Anda *</label>' +
+            '<input type="text" id="revAuthorName" class="form-control" required placeholder="Contoh: Andi Wijaya">' +
+          '</div>' +
+          '<div class="form-group" style="margin-bottom:10px;">' +
+            '<label for="revCommentText">Komentar Ulasan *</label>' +
+            '<textarea id="revCommentText" class="form-control" rows="2" required placeholder="Bagaimana rasa, aroma, atau tekstur durian ini?"></textarea>' +
+          '</div>' +
+          '<button type="submit" class="btn btn-emerald btn-sm" id="btnSubmitReview">Kirim Ulasan</button>' +
+        '</form>' +
+        '<div class="review-list" id="detailReviewList">' +
+          '<div style="font-size:0.85rem; color:var(--ink-muted);">Memuat ulasan...</div>' +
+        '</div>' +
+        '<div style="text-align:center; margin-top:12px;">' +
+          '<button type="button" class="btn btn-outline-dark btn-sm" id="btnLoadMoreReviews" style="display:none;">Muat Ulasan Lainnya</button>' +
+        '</div>' +
+      '</div>';
 
     document.getElementById('productDetailModal').classList.add('open');
+
     document.getElementById('modalPreselectBtn').addEventListener('click', function () {
       document.getElementById('productDetailModal').classList.remove('open');
       preselectProductForReservation(p.id);
     });
+
+    var currentStarVal = 5;
+    var starBtns = document.querySelectorAll('#reviewStarPicker .star-pick-btn');
+    function paintStarPicker(val) {
+      for (var b = 0; b < starBtns.length; b++) {
+        var sNum = parseInt(starBtns[b].getAttribute('data-star'), 10);
+        if (sNum <= val) {
+          starBtns[b].classList.add('active');
+        } else {
+          starBtns[b].classList.remove('active');
+        }
+      }
+    }
+    for (var bIdx = 0; bIdx < starBtns.length; bIdx++) {
+      starBtns[bIdx].addEventListener('click', function () {
+        currentStarVal = parseInt(this.getAttribute('data-star'), 10);
+        document.getElementById('revRatingValue').value = String(currentStarVal);
+        paintStarPicker(currentStarVal);
+      });
+    }
+
+    var revState = { offset: 0, limit: 5, items: [] };
+    function fetchReviews(append) {
+      var cacheKey = p.id + '||' + revState.offset;
+      if (publicCache.reviewsByProd[cacheKey]) {
+        var cached = publicCache.reviewsByProd[cacheKey];
+        revState.items = append ? revState.items.concat(cached.items || []) : (cached.items || []);
+        renderDetailReviews(revState.items, cached.hasMore);
+        return;
+      }
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          publicCache.reviewsByProd[cacheKey] = res;
+          revState.items = append ? revState.items.concat(res.items || []) : (res.items || []);
+          renderDetailReviews(revState.items, res.hasMore);
+        })
+        .withFailureHandler(function () {
+          document.getElementById('detailReviewList').innerHTML = '<div style="font-size:0.85rem; color:var(--ink-muted);">Gagal memuat ulasan.</div>';
+        })
+        .getPublicProductReviews({
+          idProduk: p.id,
+          limit: revState.limit,
+          offset: revState.offset
+        });
+    }
+
+    function renderDetailReviews(items, hasMore) {
+      var listEl = document.getElementById('detailReviewList');
+      var moreBtn = document.getElementById('btnLoadMoreReviews');
+      if (!listEl) return;
+
+      if (!items || items.length === 0) {
+        listEl.innerHTML = '<div style="font-size:0.85rem; color:var(--ink-muted); padding:8px 0;">Belum ada ulasan untuk durian ini. Jadilah yang pertama memberi rating!</div>';
+        if (moreBtn) moreBtn.style.display = 'none';
+        return;
+      }
+
+      var rHtml = '';
+      for (var rIdx = 0; rIdx < items.length; rIdx++) {
+        var rv = items[rIdx];
+        rHtml += '<div class="review-item">' +
+          '<div class="review-item-head">' +
+            '<span class="review-author">' + escapeHtml(rv.namaPengulas) + '</span>' +
+            renderStarIconsSvg(rv.rating, 13) +
+          '</div>' +
+          '<p class="review-text">' + escapeHtml(rv.komentar) + '</p>' +
+          '<div class="review-date" style="margin-top:6px;">' + escapeHtml(rv.createdAt || '') + '</div>' +
+        '</div>';
+      }
+      listEl.innerHTML = rHtml;
+      if (moreBtn) moreBtn.style.display = hasMore ? 'inline-flex' : 'none';
+    }
+
+    document.getElementById('btnLoadMoreReviews').addEventListener('click', function () {
+      revState.offset += revState.limit;
+      fetchReviews(true);
+    });
+
+    document.getElementById('productReviewForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var submitBtn = document.getElementById('btnSubmitReview');
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Mengirim...';
+
+      var revPayload = {
+        idProduk: p.id,
+        namaPengulas: document.getElementById('revAuthorName').value,
+        rating: document.getElementById('revRatingValue').value,
+        komentar: document.getElementById('revCommentText').value
+      };
+
+      google.script.run
+        .withSuccessHandler(function (res) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Kirim Ulasan';
+          if (!res || !res.success) {
+            showToast(res ? res.message : 'Gagal mengirim ulasan.');
+            return;
+          }
+          p.avgRating = res.avgRating;
+          p.reviewCount = res.reviewCount;
+          publicCache.productsByKey = {};
+          publicCache.reviewsByProd = {};
+          document.getElementById('productReviewForm').reset();
+          currentStarVal = 5;
+          document.getElementById('revRatingValue').value = '5';
+          paintStarPicker(5);
+          document.getElementById('detailRatingSummary').innerHTML = renderProductRatingSummary(p);
+          renderProducts(publicCache.loadedProducts, document.getElementById('btnLoadMoreProducts').style.display !== 'none');
+          revState.offset = 0;
+          revState.items = [];
+          fetchReviews(false);
+          showToast(res.message);
+        })
+        .withFailureHandler(function (err) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = 'Kirim Ulasan';
+          showToast('Gagal mengirim ulasan: ' + (err && err.message ? err.message : 'Coba lagi.'));
+        })
+        .createProductReview(revPayload);
+    });
+
+    fetchReviews(false);
   }
 
   function preselectProductForReservation(prodId) {
@@ -599,6 +786,7 @@
     document.getElementById('btnPublicRefresh').addEventListener('click', function () {
       publicCache.productsByKey = {};
       publicCache.galleryByKey = {};
+      publicCache.reviewsByProd = {};
       publicCache.areas = null;
       publicCache.currentOffset = 0;
       publicCache.galleryOffset = 0;

@@ -161,9 +161,11 @@ Seluruh akses kolom di backend wajib menggunakan **konstanta pemetaan indeks kol
 - `Reservasi`: `[0:Kode, 1:NamaPembeli, 2:NoWA, 3:IdTempat, 4:NamaTempat, 5:Tanggal, 6:Jam, 7:JumlahOrang, 8:PesananDurian, 9:Catatan, 10:Status, 11:CreatedAt, 12:UpdatedAt]`
 - `Pengaturan`: `[0:Kunci, 1:Nilai, 2:Keterangan, 3:UpdatedAt]`
 - `GaleriDurian`: `[0:ID, 1:JudulFoto, 2:Keterangan, 3:Kategori, 4:UrlFoto, 5:Status, 6:UpdatedAt]`
+- `UlasanDurian`: `[0:ID, 1:IdProduk, 2:NamaProduk, 3:NamaPengulas, 4:Rating, 5:Komentar, 6:Status, 7:CreatedAt, 8:UpdatedAt]`
 
 ### 3. Logika Bisnis & Formula Hitung Berlaku
-- ID Otomatis: `DUR-YYYYMM-XXX`, `TMP-YYYYMM-XXX`, `GAL-YYYYMM-XXX`, `RSV-YYYYMMDD-XXX` menggunakan scan `MAX + 1` di kolom indeks `0` + `LockService.getScriptLock()`.
+- ID Otomatis: `DUR-YYYYMM-XXX`, `TMP-YYYYMM-XXX`, `GAL-YYYYMM-XXX`, `ULN-YYYYMM-XXX`, `RSV-YYYYMMDD-XXX` menggunakan scan `MAX + 1` di kolom indeks `0` + `LockService.getScriptLock()`.
+- Rating & Ulasan Produk: Setiap produk dihitung rata-rata rating (`avgRating`, 1 desimal) dan total ulasan berstatus `Tampil` (`reviewCount`) dari `UlasanDurian`. Pembeli dapat menulis rating 1–5 bintang SVG + komentar melalui modal Detail Durian (terhubung pagination backend + *in-memory cache*), dan Admin memoderasi melalui tab `Ulasan & Rating` (`Tampil`/`Sembunyi`/Hapus).
 - Autentikasi Admin: Validasi password backend terhadap `PropertiesService.getScriptProperties().getProperty('ADMIN_PASSWORD')` (default awal `baledurian123` saat setup pertama), lalu menerbitkan token sesi sementara di `CacheService` (6 jam).
 - Upload Gambar: Kompresi otomatis `<canvas>` (max width 1080px, JPEG 0.82) di browser sebelum dikirim ke `uploadImageToDrive()`, tersimpan di folder Drive `BaleDurianMedia` dengan akses publik *Anyone with link* dan format URL `https://drive.google.com/thumbnail?id=<ID>&sz=w1200`. Seluruh pembacaan URL gambar di backend & renderer frontend (`Pembeli` & `Admin`) menormalisasi link Drive otomatis, memakai `referrerpolicy="no-referrer"`, serta memiliki *multi-stage fallback* (`drive.google.com/thumbnail` → `lh3.googleusercontent.com/d/<ID>=w1200` → ilustrasi SVG).
 - Konfigurasi Vercel: `public/config.js` terhubung ke endpoint `/exec` Google Apps Script pengguna.
@@ -179,3 +181,4 @@ Seluruh akses kolom di backend wajib menggunakan **konstanta pemetaan indeks kol
 - `2026-12-03`: Penambahan kolom Timestamp (`Diperbarui`) pada seluruh 5 tab Google Sheets & seluruh tabel Halaman Admin (`Reservasi`, `ProdukDurian`, `AreaTempat`, `GaleriDurian`, `Pengaturan`) beserta normalisasi format `yyyy-MM-dd HH:mm:ss`.
 - `2026-12-08`: Penambahan paket deploy Vercel (`vercel.json` + folder `public/` berisi `index.html`, `admin.html`, `styles.css`, `config.js`, `app_public.js`, `app_admin.js`) serta endpoint JSON API `doGet`/`doPost` anti-CORS di `code.gs`.
 - `2026-12-14`: Penambahan normalisasi URL Google Drive (`drive.google.com/thumbnail?id=...&sz=w1200`), `referrerpolicy="no-referrer"`, dan *multi-stage fallback* gambar pada Halaman Pembeli & Admin (versi GAS & Vercel), serta pengisian `GAS_API_URL` di `public/config.js`.
+- `2026-12-14`: Penambahan fitur Komentar & Rating Bintang (`UlasanDurian`) pada setiap jenis durian di Halaman Pembeli dan tab moderasi `Ulasan & Rating` di Halaman Admin (sinkron versi GAS & Vercel).

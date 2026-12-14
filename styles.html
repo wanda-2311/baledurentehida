@@ -1365,6 +1365,107 @@
   }
 
   /* ========================================================================
+     RATING BINTANG & ULASAN KOMENTAR DURIAN
+     ======================================================================== */
+  .rating-summary-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.82rem;
+    color: var(--ink-muted);
+    cursor: pointer;
+  }
+
+  .rating-stars {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    color: var(--gold-accent);
+  }
+
+  .rating-score {
+    font-weight: 700;
+    color: var(--emerald-deep);
+  }
+
+  .star-picker {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+  }
+
+  .star-pick-btn {
+    background: transparent;
+    border: none;
+    padding: 4px;
+    cursor: pointer;
+    color: #D2C5B4;
+    transition: var(--transition);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .star-pick-btn.active,
+  .star-pick-btn:hover {
+    color: var(--gold-accent);
+    transform: scale(1.12);
+  }
+
+  .reviews-section {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border-cream);
+  }
+
+  .review-form-box {
+    background: var(--cream-bg);
+    border: 1px solid var(--border-cream);
+    border-radius: 16px;
+    padding: 14px;
+    margin-bottom: 14px;
+  }
+
+  .review-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .review-item {
+    background: #FFFFFF;
+    border: 1px solid rgba(11, 59, 54, 0.12);
+    border-radius: 14px;
+    padding: 12px 14px;
+  }
+
+  .review-item-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+
+  .review-author {
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--emerald-deep);
+  }
+
+  .review-date {
+    font-size: 0.75rem;
+    color: var(--ink-muted);
+  }
+
+  .review-text {
+    font-size: 0.87rem;
+    color: var(--ink-dark);
+    line-height: 1.45;
+  }
+
+  /* ========================================================================
      BREAKPOINTS LAPTOP & DESKTOP
      ======================================================================== */
   @media (min-width: 640px) {

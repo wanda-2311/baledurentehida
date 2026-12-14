@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8">
@@ -74,6 +74,7 @@
       <button type="button" class="drawer-link admin-drawer-tab" data-tab="produk">CRUD Produk Durian <span>&rarr;</span></button>
       <button type="button" class="drawer-link admin-drawer-tab" data-tab="tempat">CRUD Area &amp; Saung <span>&rarr;</span></button>
       <button type="button" class="drawer-link admin-drawer-tab" data-tab="galeri">Galeri Foto Durian <span>&rarr;</span></button>
+      <button type="button" class="drawer-link admin-drawer-tab" data-tab="ulasan">Ulasan &amp; Rating <span>&rarr;</span></button>
       <button type="button" class="drawer-link admin-drawer-tab" data-tab="pengaturan">Pengaturan Toko <span>&rarr;</span></button>
       <a href="/" target="_blank" rel="noopener">Lihat Web Pembeli <span>&#8599;</span></a>
       <button type="button" class="drawer-link" id="btnAdminLogoutMobile" style="background: rgba(185,56,44,0.28);">Keluar Admin <span>&times;</span></button>
@@ -106,6 +107,7 @@
         <button type="button" class="admin-tab" data-tab="produk">Produk Durian (CRUD)</button>
         <button type="button" class="admin-tab" data-tab="tempat">Area &amp; Saung (CRUD)</button>
         <button type="button" class="admin-tab" data-tab="galeri">Galeri Foto (CRUD)</button>
+        <button type="button" class="admin-tab" data-tab="ulasan">Ulasan &amp; Rating</button>
         <button type="button" class="admin-tab" data-tab="pengaturan">Pengaturan Toko</button>
       </div>
 
@@ -249,7 +251,40 @@
         <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; flex-wrap:wrap; gap:10px;" id="galPaginationWrap"></div>
       </section>
 
-      <!-- TAB 5: PENGATURAN TOKO -->
+      <!-- TAB 5: ULASAN & RATING PEMBELI -->
+      <section id="tabPanelUlasan" class="admin-panel-card" style="display:none;">
+        <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; margin-bottom:16px;">
+          <h2 style="font-size:1.6rem; color:var(--emerald-deep);">Moderasi Ulasan &amp; Rating</h2>
+          <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+            <input type="text" id="revSearchInput" class="form-control" style="max-width:220px;" placeholder="Cari produk, nama, komentar...">
+            <select id="revStatusFilter" class="form-control" style="max-width:150px;">
+              <option value="Semua">Semua Status</option>
+              <option value="Tampil">Tampil</option>
+              <option value="Sembunyi">Sembunyi</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="fluid-table-wrap">
+          <table class="fluid-table">
+            <thead>
+              <tr>
+                <th>ID &amp; Produk</th>
+                <th>Pengulas &amp; Rating</th>
+                <th>Komentar</th>
+                <th>Status</th>
+                <th>Timestamp</th>
+                <th>Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="adminRevTableBody"></tbody>
+          </table>
+        </div>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; flex-wrap:wrap; gap:10px;" id="revPaginationWrap"></div>
+      </section>
+
+      <!-- TAB 6: PENGATURAN TOKO -->
       <section id="tabPanelPengaturan" class="admin-panel-card" style="display:none;">
         <h2 style="font-size:1.6rem; color:var(--emerald-deep); margin-bottom:14px;">Pengaturan Toko &amp; Keamanan</h2>
         <form id="adminSettingsForm">
