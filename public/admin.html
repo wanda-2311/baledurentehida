@@ -4,6 +4,15 @@
   <meta charset="UTF-8">
   <title>Admin Panel â€” Bale Durian</title>
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
+  <meta name="theme-color" content="#0B3B36">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Admin Bale Durian">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -56,6 +65,9 @@
         </div>
       </div>
       <div style="display:flex; align-items:center; gap:8px;">
+        <button type="button" class="icon-btn" data-pwa-install title="Pasang Aplikasi PWA" style="display:none; color:#0B4A46; border-color:rgba(11,59,54,0.18);">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+        </button>
         <button type="button" class="icon-btn" id="btnAdminRefreshMobile" title="Segarkan Data" style="color:#0B4A46; border-color:rgba(11,59,54,0.18);">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
         </button>
@@ -73,6 +85,7 @@
       <button type="button" class="drawer-link admin-drawer-tab" data-tab="galeri">Galeri Foto Durian <span>&rarr;</span></button>
       <button type="button" class="drawer-link admin-drawer-tab" data-tab="ulasan">Ulasan &amp; Rating <span>&rarr;</span></button>
       <button type="button" class="drawer-link admin-drawer-tab" data-tab="pengaturan">Pengaturan Toko <span>&rarr;</span></button>
+      <button type="button" class="drawer-link" data-pwa-install style="display:none;">Pasang Aplikasi (PWA) <span>&darr;</span></button>
       <a href="/" target="_blank" rel="noopener">Lihat Web Pembeli <span>&#8599;</span></a>
       <button type="button" class="drawer-link" id="btnAdminLogoutMobile" style="background: rgba(185,56,44,0.28);">Keluar Admin <span>&times;</span></button>
     </div>
@@ -119,6 +132,7 @@
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
               <input type="text" id="adminGlobalSearch" placeholder="Cari reservasi atau produk...">
             </div>
+            <button type="button" class="btn btn-outline-dark btn-sm" data-pwa-install style="display:none;">Pasang App</button>
             <button type="button" class="icon-btn" id="btnAdminRefresh" title="Segarkan Semua Data" style="color:#0B4A46; border-color:rgba(11,59,54,0.16); background:#F4F8F7;">
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
             </button>
@@ -743,6 +757,18 @@
           <button type="submit" class="btn btn-emerald" id="btnSaveGallery">Simpan ke Galeri</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <div class="pwa-install-banner" id="pwaInstallBanner" role="dialog" aria-label="Pasang Aplikasi Bale Durian">
+    <img src="/icons/icon-192.png" alt="Ikon Bale Durian" class="pwa-banner-icon">
+    <div class="pwa-banner-copy">
+      <div class="pwa-banner-title">Pasang Admin Bale Durian</div>
+      <div class="pwa-banner-desc" id="pwaBannerDesc">Buka dashboard admin lebih cepat langsung dari layar utama HP/Laptop.</div>
+    </div>
+    <div class="pwa-banner-actions">
+      <button type="button" class="btn btn-cream btn-sm" data-pwa-install>Pasang</button>
+      <button type="button" class="pwa-banner-close" data-pwa-dismiss aria-label="Tutup banner pasang aplikasi">&times;</button>
     </div>
   </div>
 

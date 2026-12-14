@@ -1,1 +1,1 @@
-<!-- Berkas draft revisi bersih. Seluruh perubahan telah diterapkan dan disinkronkan ke prd.md (Zona Bawah). -->
+<!-- Tidak ada revisi aktif. Seluruh perubahan telah disinkronkan ke prd.md -->

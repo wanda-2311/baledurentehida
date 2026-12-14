@@ -1430,6 +1430,9 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     setupAdminEvents();
+    if (typeof window.initBalePwa === 'function') {
+      window.initBalePwa({ onNotify: showToast });
+    }
     if (adminCache.token) {
       window.baleApiCall('checkAdminSession', { token: adminCache.token }, 'POST')
         .then(function (res) {

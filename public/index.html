@@ -1,10 +1,19 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
   <meta charset="UTF-8">
   <title>Bale Durian â€” Jenis Durian, Harga & Reservasi Saung</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js" defer></script>
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
+  <meta name="theme-color" content="#0B3B36">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Bale Durian">
+  <meta name="mobile-web-app-capable" content="yes">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -49,6 +58,7 @@
             <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
           </svg>
         </button>
+        <button type="button" class="btn btn-outline-cream btn-sm" data-pwa-install style="display:none;" title="Pasang Aplikasi Bale Durian">Pasang App</button>
         <a href="#reservasi" class="btn btn-cream btn-sm nav-cta-desktop">Reservasi Tempat</a>
         <button type="button" class="icon-btn hamburger-btn" id="btnMobileMenu" aria-label="Buka Menu">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -68,6 +78,7 @@
     <a href="#tempat" class="drawer-nav-item">Pilihan Area &amp; Saung <span>&rarr;</span></a>
     <a href="#galeri" class="drawer-nav-item">Galeri Foto Durian <span>&rarr;</span></a>
     <a href="#reservasi" class="drawer-nav-item">Buat Reservasi Tempat <span>&rarr;</span></a>
+    <button type="button" class="drawer-nav-item" data-pwa-install style="display:none;">Pasang Aplikasi (PWA) <span>&darr;</span></button>
   </div>
 
   <!-- HERO SECTION -->
@@ -486,6 +497,18 @@
         <span class="badge-pill badge-warn" id="lightboxCategory">Panen Segar</span>
       </div>
       <p id="lightboxCaption" style="margin-top:10px; font-size:0.94rem; color:rgba(243,231,216,0.86);"></p>
+    </div>
+  </div>
+
+  <div class="pwa-install-banner" id="pwaInstallBanner" role="dialog" aria-label="Pasang Aplikasi Bale Durian">
+    <img src="/icons/icon-192.png" alt="Ikon Bale Durian" class="pwa-banner-icon">
+    <div class="pwa-banner-copy">
+      <div class="pwa-banner-title">Pasang Aplikasi Bale Durian</div>
+      <div class="pwa-banner-desc" id="pwaBannerDesc">Akses katalog, galeri &amp; reservasi lebih cepat langsung dari layar utama.</div>
+    </div>
+    <div class="pwa-banner-actions">
+      <button type="button" class="btn btn-cream btn-sm" data-pwa-install>Pasang</button>
+      <button type="button" class="pwa-banner-close" data-pwa-dismiss aria-label="Tutup banner pasang aplikasi">&times;</button>
     </div>
   </div>
 

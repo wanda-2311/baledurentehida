@@ -913,5 +913,8 @@
   document.addEventListener('DOMContentLoaded', function () {
     setupEvents();
     initPublicApp(false);
+    if (typeof window.initBalePwa === 'function') {
+      window.initBalePwa({ onNotify: showToast });
+    }
   });
 })();

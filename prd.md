@@ -146,9 +146,9 @@ Seluruh akses kolom di backend wajib menggunakan **konstanta pemetaan indeks kol
 ## ZONA BAWAH: MASTER CONTEXT & LOGIKA SISTEM TERKINI (LIVING CONTEXT)
 
 ### 1. Status Arsitektur & Lingkungan Aktif
-- **Status:** Implementasi Hybrid Vercel + Google Apps Script Selesai (Siap deploy ke Vercel).
+- **Status:** Implementasi Hybrid Vercel + Google Apps Script + Installable PWA Selesai (Siap redeploy ke Vercel).
 - **Stack:**
-  - **Vercel Frontend (`vercel.json` + `public/`):** `public/index.html`, `public/admin.html`, `public/styles.css`, `public/config.js`, `public/app_public.js`, `public/app_admin.js`.
+  - **Vercel Frontend & PWA (`vercel.json` + `public/`):** `public/index.html`, `public/admin.html`, `public/styles.css`, `public/config.js`, `public/app_public.js`, `public/app_admin.js`, `public/manifest.webmanifest`, `public/sw.js`, serta ikon `public/icons/icon.svg`, `public/icons/icon-192.png`, `public/icons/icon-512.png`.
   - **Google Apps Script Backend & DB (`code.gs`, `setup.gs`):** Menyediakan JSON API (`doGet?action=...` dan `doPost` `text/plain` anti-CORS) serta tetap mendukung tampilan GAS standalone (`styles.html`, `index.html`, `app_public.html`, `admin.html`, `app_admin.html`).
   - **Penyimpanan:** Google Sheets + Google Drive (`BaleDurianMedia`).
 - **Rute Aplikasi:**
@@ -172,6 +172,7 @@ Seluruh akses kolom di backend wajib menggunakan **konstanta pemetaan indeks kol
 - Galeri Publik & Lightbox: Section `#galeri` di `index.html` menampilkan foto durian berstatus `Tampil` dengan filter kategori, pencarian backend, *in-memory cache*, dan modal *Lightbox* perbesar foto.
 - QR Code Lokasi Google Maps: Kunci `MAPS_URL` di `Pengaturan` (default `https://maps.app.goo.gl/y7rCPHQgNmJtpYLN9`) dirender menjadi SVG QR Code interaktif pada Section `#tempat` + tautan langsung Google Maps di kartu lokasi & Footer, serta dapat diedit dari Pengaturan Admin.
 - Cache & Pencarian: Search, filter, dan pagination dieksekusi di backend; frontend memakai *in-memory cache* + tombol *Refresh Data*.
+- Installable PWA (Versi Vercel): `public/manifest.webmanifest` + `public/sw.js` terdaftar di root `/`, menggunakan strategi *Network-First with Cache Fallback* untuk App Shell statis dan *Network-Only* untuk request `POST`, `script.google.com`, dan `googleusercontent.com` agar data stok, ulasan, reservasi, dan sesi Admin selalu real-time. Dilengkapi `window.initBalePwa` di `public/config.js` untuk tombol/banner `Pasang Aplikasi` (`beforeinstallprompt` di Android/Laptop Chrome/Edge & panduan *Share -> Add to Home Screen* di iOS Safari). Catatan: URL Google Apps Script (`/exec`) berjalan di dalam *iframe* Google sehingga kemampuan install PWA hanya berlaku di origin Vercel.
 
 ### 4. Log Pembaruan Resmi
 - `2026-12-01`: Inisialisasi blueprint awal PRD Bale Durian.
@@ -183,3 +184,4 @@ Seluruh akses kolom di backend wajib menggunakan **konstanta pemetaan indeks kol
 - `2026-12-14`: Penambahan normalisasi URL Google Drive (`drive.google.com/thumbnail?id=...&sz=w1200`), `referrerpolicy="no-referrer"`, dan *multi-stage fallback* gambar pada Halaman Pembeli & Admin (versi GAS & Vercel), serta pengisian `GAS_API_URL` di `public/config.js`.
 - `2026-12-14`: Penambahan fitur Komentar & Rating Bintang (`UlasanDurian`) pada setiap jenis durian di Halaman Pembeli dan tab moderasi `Ulasan & Rating` di Halaman Admin (sinkron versi GAS & Vercel).
 - `2026-12-14`: Desain ulang Homepage Admin menjadi tata letak 3-panel modern Mint-Teal & Lime (Left Icon Rail, Center Workspace `Ringkasan` berisi 3 kartu highlight, statistik Donut SVG, jadwal reservasi terdekat & aktivitas terbaru, serta Right Profile/Store Panel Teal Gelap dengan data riil dari `getAdminDashboardSummary()`).
+- `2026-12-14`: Menjadikan paket Vercel (`public/` + `vercel.json`) sebagai Installable PWA (`manifest.webmanifest`, `sw.js` Network-First App Shell + Network-Only GAS API, ikon PNG `192x192` & `512x512` + SVG, header `Cache-Control: no-cache` & `Service-Worker-Allowed: /`, meta tag iOS/PWA, serta UI `Pasang Aplikasi` di halaman Pembeli & Admin).

@@ -2017,3 +2017,110 @@
       grid-template-columns: repeat(4, 1fr);
     }
   }
+
+  /* =========================================================
+     PWA INSTALL BANNER & DRAWER BUTTON
+     ========================================================= */
+  .mobile-drawer button.drawer-nav-item {
+    width: 100%;
+    text-align: left;
+    border: none;
+    font-family: inherit;
+    cursor: pointer;
+    padding: 13px 16px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--cream-bg);
+    font-weight: 600;
+    font-size: 0.95rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .pwa-install-banner {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: 18px;
+    z-index: 440;
+    max-width: 440px;
+    margin: 0 auto;
+    background: linear-gradient(135deg, #0B3B36 0%, #12524A 100%);
+    color: #F3E7D8;
+    border: 1px solid rgba(243, 231, 216, 0.24);
+    border-radius: 18px;
+    padding: 12px 14px;
+    box-shadow: 0 18px 40px rgba(7, 40, 36, 0.36);
+    display: none;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .pwa-install-banner.show {
+    display: flex;
+    animation: pwaSlideUp 0.28s ease-out;
+  }
+
+  @keyframes pwaSlideUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .pwa-banner-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    flex-shrink: 0;
+    border: 1px solid rgba(243, 231, 216, 0.25);
+  }
+
+  .pwa-banner-copy {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .pwa-banner-title {
+    font-weight: 700;
+    font-size: 0.92rem;
+    color: #FFF7EB;
+    line-height: 1.25;
+  }
+
+  .pwa-banner-desc {
+    font-size: 0.76rem;
+    color: rgba(243, 231, 216, 0.82);
+    line-height: 1.35;
+    margin-top: 2px;
+  }
+
+  .pwa-banner-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .pwa-banner-close {
+    width: 30px;
+    height: 30px;
+    border-radius: 999px;
+    border: 1px solid rgba(243, 231, 216, 0.28);
+    background: rgba(255, 255, 255, 0.08);
+    color: #F3E7D8;
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  @media (min-width: 640px) {
+    .pwa-install-banner {
+      left: auto;
+      right: 22px;
+      bottom: 22px;
+      margin: 0;
+    }
+  }

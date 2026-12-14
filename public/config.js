@@ -67,3 +67,107 @@ window.baleApiCall = function (action, data, method) {
     return json.data;
   });
 };
+
+/**
+ * Inisialisasi PWA bersama (Service Worker, Install Prompt Chrome/Android/Edge, & Panduan iOS Safari).
+ */
+window.initBalePwa = function (options) {
+  var opts = options || {};
+  var notify = typeof opts.onNotify === 'function' ? opts.onNotify : function () {};
+  var DISMISS_KEY = 'bale_durian_pwa_banner_dismissed';
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function () {});
+    });
+  }
+
+  var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+    window.navigator.standalone === true;
+
+  var ua = String(window.navigator.userAgent || '').toLowerCase();
+  var isIos = /(iphone|ipad|ipod)/.test(ua) || (ua.indexOf('macintosh') !== -1 && 'ontouchend' in document);
+  var deferredPrompt = null;
+
+  var bannerEl = document.getElementById('pwaInstallBanner');
+  var bannerDescEl = document.getElementById('pwaBannerDesc');
+  var installBtns = document.querySelectorAll('[data-pwa-install]');
+  var dismissBtn = document.querySelector('[data-pwa-dismiss]');
+
+  function setButtonsVisible(visible) {
+    for (var i = 0; i < installBtns.length; i++) {
+      installBtns[i].style.display = visible ? '' : 'none';
+    }
+  }
+
+  function showBanner(msg) {
+    if (!bannerEl || isStandalone) return;
+    try {
+      if (sessionStorage.getItem(DISMISS_KEY) === '1') return;
+    } catch (e) {}
+    if (bannerDescEl && msg) {
+      bannerDescEl.textContent = msg;
+    }
+    bannerEl.classList.add('show');
+  }
+
+  function hideBanner() {
+    if (bannerEl) {
+      bannerEl.classList.remove('show');
+    }
+  }
+
+  if (isStandalone) {
+    setButtonsVisible(false);
+    hideBanner();
+    return;
+  }
+
+  if (dismissBtn) {
+    dismissBtn.addEventListener('click', function () {
+      hideBanner();
+      try {
+        sessionStorage.setItem(DISMISS_KEY, '1');
+      } catch (e) {}
+    });
+  }
+
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    setButtonsVisible(true);
+    showBanner('Akses katalog, galeri & reservasi lebih cepat langsung dari layar utama.');
+  });
+
+  if (isIos) {
+    setButtonsVisible(true);
+    showBanner('Di Safari iPhone/iPad: ketuk Bagikan (Share) lalu pilih "Add to Home Screen".');
+  }
+
+  for (var j = 0; j < installBtns.length; j++) {
+    installBtns[j].addEventListener('click', function () {
+      if (deferredPrompt) {
+        deferredPrompt.prompt();
+        deferredPrompt.userChoice.then(function (choice) {
+          if (choice && choice.outcome === 'accepted') {
+            setButtonsVisible(false);
+            hideBanner();
+            notify('Memasang aplikasi Bale Durian...');
+          }
+          deferredPrompt = null;
+        });
+      } else if (isIos) {
+        notify('Ketuk ikon Share di Safari lalu pilih "Add to Home Screen".');
+      } else {
+        notify('Buka menu browser lalu pilih "Install App" / "Tambahkan ke Layar Utama".');
+      }
+    });
+  }
+
+  window.addEventListener('appinstalled', function () {
+    deferredPrompt = null;
+    setButtonsVisible(false);
+    hideBanner();
+    notify('Aplikasi Bale Durian berhasil dipasang!');
+  });
+};

@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="bgGlow" cx="35%" cy="28%" r="75%">
+      <stop offset="0%" stop-color="#175D54"/>
+      <stop offset="100%" stop-color="#0B3B36"/>
+    </radialGradient>
+    <linearGradient id="goldShell" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F2C86E"/>
+      <stop offset="100%" stop-color="#D4942E"/>
+    </linearGradient>
+    <linearGradient id="creamFlesh" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFF5E6"/>
+      <stop offset="100%" stop-color="#F3D08A"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bgGlow)"/>
+  <circle cx="256" cy="256" r="196" fill="none" stroke="#F3E7D8" stroke-opacity="0.16" stroke-width="4"/>
+  <!-- Daun atas -->
+  <path d="M256 128 C256 96, 294 84, 318 96 C306 124, 282 134, 256 128 Z" fill="#82D49A"/>
+  <path d="M256 132 L256 102" stroke="#F3E7D8" stroke-width="8" stroke-linecap="round"/>
+  <!-- Siluet duri durian emas -->
+  <path d="M256 126 L284 152 L322 142 L332 180 L368 192 L356 230 L382 260 L354 290 L364 328 L328 340 L318 378 L280 368 L256 396 L232 368 L194 378 L184 340 L148 328 L158 290 L130 260 L156 230 L144 192 L180 180 L190 142 L228 152 Z" fill="url(#goldShell)"/>
+  <!-- Ruang dalam buah -->
+  <ellipse cx="256" cy="262" rx="92" ry="102" fill="#0B3B36"/>
+  <!-- 3 Daging Durian Emas-Krem -->
+  <ellipse cx="222" cy="258" rx="28" ry="54" transform="rotate(-12 222 258)" fill="url(#creamFlesh)"/>
+  <ellipse cx="290" cy="258" rx="28" ry="54" transform="rotate(12 290 258)" fill="url(#creamFlesh)"/>
+  <ellipse cx="256" cy="266" rx="28" ry="58" fill="#FFE6A8"/>
+</svg>
