@@ -776,6 +776,42 @@
       });
     }
 
+    var dockItems = document.querySelectorAll('#publicBottomDock .dock-item');
+    function setActiveDockSection(secId) {
+      for (var d = 0; d < dockItems.length; d++) {
+        if (dockItems[d].getAttribute('data-dock-section') === secId) {
+          dockItems[d].classList.add('active');
+        } else {
+          dockItems[d].classList.remove('active');
+        }
+      }
+    }
+    for (var dIdx = 0; dIdx < dockItems.length; dIdx++) {
+      dockItems[dIdx].addEventListener('click', function () {
+        document.getElementById('mobileDrawer').classList.remove('open');
+        var sec = this.getAttribute('data-dock-section');
+        if (sec) setActiveDockSection(sec);
+      });
+    }
+    var dockSections = ['top', 'katalog', 'tempat', 'galeri', 'reservasi'];
+    var scrollTick = false;
+    window.addEventListener('scroll', function () {
+      if (scrollTick) return;
+      scrollTick = true;
+      window.requestAnimationFrame(function () {
+        var scrollPos = (window.pageYOffset || document.documentElement.scrollTop || 0) + 160;
+        var activeSec = 'top';
+        for (var s = 0; s < dockSections.length; s++) {
+          var el = document.getElementById(dockSections[s]);
+          if (el && el.offsetTop <= scrollPos) {
+            activeSec = dockSections[s];
+          }
+        }
+        setActiveDockSection(activeSec);
+        scrollTick = false;
+      });
+    }, { passive: true });
+
     document.getElementById('btnNavSearch').addEventListener('click', function () {
       document.getElementById('katalog').scrollIntoView({ behavior: 'smooth' });
       setTimeout(function () {

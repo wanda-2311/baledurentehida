@@ -274,7 +274,8 @@
     inset: 70px 0 0 0;
     background: rgba(7, 40, 36, 0.98);
     z-index: 59;
-    padding: 24px 20px;
+    padding: 24px 20px calc(96px + env(safe-area-inset-bottom, 0px));
+    overflow-y: auto;
     flex-direction: column;
     gap: 14px;
     animation: fadeIn 0.2s ease;
@@ -2040,37 +2041,45 @@
 
   .pwa-install-banner {
     position: fixed;
-    left: 16px;
-    right: 16px;
-    bottom: 18px;
-    z-index: 440;
-    max-width: 440px;
-    margin: 0 auto;
+    left: 50%;
+    right: auto;
+    bottom: calc(78px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    z-index: 85;
+    width: calc(100% - 20px);
+    max-width: 420px;
+    box-sizing: border-box;
+    margin: 0;
     background: linear-gradient(135deg, #0B3B36 0%, #12524A 100%);
     color: #F3E7D8;
     border: 1px solid rgba(243, 231, 216, 0.24);
-    border-radius: 18px;
-    padding: 12px 14px;
+    border-radius: 16px;
+    padding: 11px 12px;
     box-shadow: 0 18px 40px rgba(7, 40, 36, 0.36);
     display: none;
     align-items: center;
-    gap: 12px;
+    gap: 10px;
   }
 
   .pwa-install-banner.show {
     display: flex;
-    animation: pwaSlideUp 0.28s ease-out;
+    animation: pwaSlideUpMobile 0.28s ease-out;
   }
 
-  @keyframes pwaSlideUp {
+  @keyframes pwaSlideUpMobile {
+    from { opacity: 0; transform: translate(-50%, 16px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+
+  @keyframes pwaSlideUpDesktop {
     from { opacity: 0; transform: translateY(16px); }
     to { opacity: 1; transform: translateY(0); }
   }
 
   .pwa-banner-icon {
-    width: 44px;
-    height: 44px;
-    border-radius: 12px;
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
     flex-shrink: 0;
     border: 1px solid rgba(243, 231, 216, 0.25);
   }
@@ -2082,16 +2091,23 @@
 
   .pwa-banner-title {
     font-weight: 700;
-    font-size: 0.92rem;
+    font-size: 0.88rem;
     color: #FFF7EB;
     line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .pwa-banner-desc {
-    font-size: 0.76rem;
+    font-size: 0.74rem;
     color: rgba(243, 231, 216, 0.82);
-    line-height: 1.35;
+    line-height: 1.32;
     margin-top: 2px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
   }
 
   .pwa-banner-actions {
@@ -2102,8 +2118,8 @@
   }
 
   .pwa-banner-close {
-    width: 30px;
-    height: 30px;
+    width: 28px;
+    height: 28px;
     border-radius: 999px;
     border: 1px solid rgba(243, 231, 216, 0.28);
     background: rgba(255, 255, 255, 0.08);
@@ -2116,11 +2132,163 @@
     justify-content: center;
   }
 
-  @media (min-width: 640px) {
+  @media (max-width: 400px) {
+    .pwa-install-banner {
+      width: calc(100% - 16px);
+      padding: 9px 10px;
+      gap: 8px;
+      border-radius: 14px;
+    }
+    .pwa-banner-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+    }
+    .pwa-banner-title {
+      font-size: 0.82rem;
+    }
+    .pwa-banner-desc {
+      font-size: 0.7rem;
+    }
+    .pwa-banner-actions .btn-sm {
+      padding: 6px 10px;
+      font-size: 0.75rem;
+    }
+  }
+
+  @media (min-width: 768px) {
     .pwa-install-banner {
       left: auto;
       right: 22px;
       bottom: 22px;
-      margin: 0;
+      transform: none;
+      width: auto;
+      min-width: 340px;
+      max-width: 420px;
+      padding: 12px 14px;
+      gap: 12px;
+    }
+    .pwa-install-banner.show {
+      animation: pwaSlideUpDesktop 0.28s ease-out;
+    }
+  }
+
+  /* =========================================================
+     BOTTOM DOCK MOBILE MENU (PEMBELI & ADMIN)
+     ========================================================= */
+  .mobile-bottom-dock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 62;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: center;
+    gap: 2px;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: rgba(11, 59, 54, 0.96);
+    backdrop-filter: blur(12px);
+    border-top: 1px solid rgba(243, 231, 216, 0.16);
+    box-shadow: 0 -10px 26px rgba(5, 24, 21, 0.28);
+  }
+
+  .mobile-bottom-dock .dock-item {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: rgba(243, 231, 216, 0.72);
+    text-decoration: none;
+    font-family: inherit;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 6px 4px;
+    border-radius: 12px;
+    font-size: 0.68rem;
+    font-weight: 600;
+    line-height: 1.1;
+    cursor: pointer;
+    transition: color 0.18s ease, background 0.18s ease, transform 0.15s ease;
+    min-width: 0;
+  }
+
+  .mobile-bottom-dock .dock-item span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  .mobile-bottom-dock .dock-item:active {
+    transform: scale(0.95);
+  }
+
+  .mobile-bottom-dock .dock-item.active {
+    color: #FFF4DC;
+    background: rgba(243, 231, 216, 0.14);
+  }
+
+  .mobile-bottom-dock .dock-item.dock-item-cta {
+    color: #0B3B36;
+    background: #F3E7D8;
+    font-weight: 700;
+  }
+
+  .mobile-bottom-dock .dock-item.dock-item-cta.active {
+    background: #FFE5B4;
+    color: #072824;
+  }
+
+  .admin-bottom-dock {
+    background: rgba(255, 255, 255, 0.97);
+    border-top: 1px solid rgba(11, 59, 54, 0.12);
+    box-shadow: 0 -8px 24px rgba(11, 59, 54, 0.08);
+  }
+
+  .admin-bottom-dock .dock-item {
+    color: #5E7570;
+  }
+
+  .admin-bottom-dock .dock-item.active {
+    color: #0B4A46;
+    background: #EAF7DF;
+  }
+
+  @media (max-width: 767px) {
+    .footer {
+      padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+    }
+    body:not(.admin-body) .toast {
+      bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+      left: 12px;
+      right: 12px;
+      max-width: none;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .public-bottom-dock {
+      display: none;
+    }
+  }
+
+  @media (max-width: 959px) {
+    .admin-shell {
+      padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    }
+    .admin-body .toast {
+      bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+      left: 12px;
+      right: 12px;
+      max-width: none;
+    }
+  }
+
+  @media (min-width: 960px) {
+    .admin-bottom-dock {
+      display: none;
     }
   }

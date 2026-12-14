@@ -337,13 +337,18 @@
      ======================================================================== */
   function switchTab(tabName) {
     adminCache.activeTab = tabName;
-    var tabs = document.querySelectorAll('#adminTabs .admin-tab, .admin-rail-btn');
+    var tabs = document.querySelectorAll('#adminTabs .admin-tab, .admin-rail-btn, .admin-dock-tab');
     for (var i = 0; i < tabs.length; i++) {
       if (tabs[i].getAttribute('data-tab') === tabName) {
         tabs[i].classList.add('active');
       } else {
         tabs[i].classList.remove('active');
       }
+    }
+    var dockMoreBtn = document.getElementById('btnAdminDockMenu');
+    if (dockMoreBtn) {
+      var isMoreTab = (tabName === 'galeri' || tabName === 'ulasan' || tabName === 'pengaturan');
+      dockMoreBtn.classList.toggle('active', isMoreTab);
     }
 
     document.getElementById('tabPanelRingkasan').style.display = (tabName === 'ringkasan') ? 'block' : 'none';
@@ -1046,10 +1051,21 @@
       document.getElementById('adminMobileDrawer').classList.toggle('open');
     });
 
-    var tabs = document.querySelectorAll('#adminTabs .admin-tab, .admin-rail-btn');
+    var dockMore = document.getElementById('btnAdminDockMenu');
+    if (dockMore) {
+      dockMore.addEventListener('click', function () {
+        document.getElementById('adminMobileDrawer').classList.toggle('open');
+      });
+    }
+
+    var tabs = document.querySelectorAll('#adminTabs .admin-tab, .admin-rail-btn, .admin-dock-tab');
     for (var i = 0; i < tabs.length; i++) {
       tabs[i].addEventListener('click', function () {
+        document.getElementById('adminMobileDrawer').classList.remove('open');
         switchTab(this.getAttribute('data-tab'));
+        if (this.classList.contains('admin-dock-tab')) {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
       });
     }
 
