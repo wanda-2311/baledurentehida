@@ -683,40 +683,97 @@ function getAdminDashboardSummary(token) {
   var produkRows = readSheetRows_(SHEET_NAMES.PRODUK);
   var tempatRows = readSheetRows_(SHEET_NAMES.TEMPAT);
   var rsvRows = readSheetRows_(SHEET_NAMES.RESERVASI);
+  var ulasanRows = readSheetRows_(SHEET_NAMES.ULASAN);
   var settings = getStoreSettingsMap_();
 
   var totalProduk = 0;
+  var produkTersediaCount = 0;
   var totalStokTersedia = 0;
   for (var i = 0; i < produkRows.length; i++) {
     if (sanitizeText_(produkRows[i][COL_PRODUK.ID])) {
       totalProduk++;
-      if (sanitizeText_(produkRows[i][COL_PRODUK.STATUS]) === 'Tersedia') {
-        totalStokTersedia += toNumberSafe_(produkRows[i][COL_PRODUK.STOK], 0);
+      var pStok = toNumberSafe_(produkRows[i][COL_PRODUK.STOK], 0);
+      if (sanitizeText_(produkRows[i][COL_PRODUK.STATUS]) === 'Tersedia' && pStok > 0) {
+        produkTersediaCount++;
+        totalStokTersedia += pStok;
       }
     }
   }
 
+  var totalArea = 0;
   var areaAktif = 0;
   for (var j = 0; j < tempatRows.length; j++) {
-    if (sanitizeText_(tempatRows[j][COL_TEMPAT.ID]) && sanitizeText_(tempatRows[j][COL_TEMPAT.STATUS]) === 'Aktif') {
-      areaAktif++;
+    if (sanitizeText_(tempatRows[j][COL_TEMPAT.ID])) {
+      totalArea++;
+      if (sanitizeText_(tempatRows[j][COL_TEMPAT.STATUS]) === 'Aktif') {
+        areaAktif++;
+      }
     }
   }
 
+  var rsvTotal = 0;
   var rsvMenunggu = 0;
+  var rsvDikonfirmasi = 0;
+  var rsvList = [];
   for (var k = 0; k < rsvRows.length; k++) {
-    if (sanitizeText_(rsvRows[k][COL_RESERVASI.KODE]) && sanitizeText_(rsvRows[k][COL_RESERVASI.STATUS]) === 'Menunggu') {
-      rsvMenunggu++;
+    var kodeRsv = sanitizeText_(rsvRows[k][COL_RESERVASI.KODE]);
+    if (!kodeRsv) continue;
+    rsvTotal++;
+    var rStatus = sanitizeText_(rsvRows[k][COL_RESERVASI.STATUS]) || 'Menunggu';
+    if (rStatus === 'Menunggu') rsvMenunggu++;
+    if (rStatus === 'Dikonfirmasi' || rStatus === 'Selesai') rsvDikonfirmasi++;
+    if (rStatus !== 'Dibatalkan') {
+      rsvList.push({
+        kode: kodeRsv,
+        namaPembeli: sanitizeText_(rsvRows[k][COL_RESERVASI.NAMA_PEMBELI]),
+        namaTempat: sanitizeText_(rsvRows[k][COL_RESERVASI.NAMA_TEMPAT]),
+        tanggal: formatCellDate_(rsvRows[k][COL_RESERVASI.TANGGAL]),
+        jam: formatCellTime_(rsvRows[k][COL_RESERVASI.JAM]),
+        jumlahOrang: toNumberSafe_(rsvRows[k][COL_RESERVASI.JUMLAH_ORANG], 1),
+        status: rStatus
+      });
     }
   }
+  rsvList.reverse();
+
+  var totalUlasan = 0;
+  var sumRating = 0;
+  var reviewList = [];
+  for (var u = 0; u < ulasanRows.length; u++) {
+    var uId = sanitizeText_(ulasanRows[u][COL_ULASAN.ID]);
+    if (!uId) continue;
+    var uStatus = sanitizeText_(ulasanRows[u][COL_ULASAN.STATUS]) || 'Tampil';
+    if (uStatus !== 'Tampil') continue;
+    var uRating = Math.max(1, Math.min(5, toNumberSafe_(ulasanRows[u][COL_ULASAN.RATING], 5)));
+    totalUlasan++;
+    sumRating += uRating;
+    reviewList.push({
+      id: uId,
+      namaProduk: sanitizeText_(ulasanRows[u][COL_ULASAN.NAMA_PRODUK]),
+      namaPengulas: sanitizeText_(ulasanRows[u][COL_ULASAN.NAMA_PENGULAS]),
+      rating: uRating,
+      komentar: sanitizeText_(ulasanRows[u][COL_ULASAN.KOMENTAR]),
+      createdAt: formatCellDateTime_(ulasanRows[u][COL_ULASAN.CREATED_AT])
+    });
+  }
+  reviewList.reverse();
+  var avgRating = totalUlasan > 0 ? Math.round((sumRating / totalUlasan) * 10) / 10 : 0;
 
   return {
     metrics: {
       totalProduk: totalProduk,
+      produkTersediaCount: produkTersediaCount,
       totalStokTersedia: totalStokTersedia,
       rsvMenunggu: rsvMenunggu,
-      areaAktif: areaAktif
+      rsvDikonfirmasi: rsvDikonfirmasi,
+      rsvTotal: rsvTotal,
+      areaAktif: areaAktif,
+      totalArea: totalArea,
+      totalUlasan: totalUlasan,
+      avgRating: avgRating
     },
+    upcomingReservations: rsvList.slice(0, 5),
+    recentReviews: reviewList.slice(0, 3),
     settings: settings,
     settingsList: getStoreSettingsList_(),
     webAppUrl: getWebAppUrlSafe_()

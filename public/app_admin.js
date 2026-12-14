@@ -4,7 +4,7 @@
   var TOKEN_KEY = 'bale_durian_admin_token';
   var adminCache = {
     token: sessionStorage.getItem(TOKEN_KEY) || '',
-    activeTab: 'reservasi',
+    activeTab: 'ringkasan',
     summary: null,
     reservasi: {},
     produk: {},
@@ -70,8 +70,8 @@
   function showAppView() {
     document.getElementById('adminLoginView').style.display = 'none';
     document.getElementById('adminAppView').style.display = 'block';
+    switchTab('ringkasan');
     loadSummary(false);
-    loadReservations(false);
   }
 
   /* ========================================================================
@@ -189,10 +189,52 @@
 
   function applySummaryUI(res) {
     if (!res || !res.metrics) return;
-    document.getElementById('metricTotalProduk').textContent = res.metrics.totalProduk;
-    document.getElementById('metricTotalStok').textContent = res.metrics.totalStokTersedia;
-    document.getElementById('metricRsvMenunggu').textContent = res.metrics.rsvMenunggu;
-    document.getElementById('metricAreaAktif').textContent = res.metrics.areaAktif;
+    var m = res.metrics;
+
+    var monthsId = ['JAN','FEB','MAR','APR','MEI','JUN','JUL','AGU','SEP','OKT','NOV','DES'];
+    var nowDate = new Date();
+    var monthEl = document.getElementById('hlTodayMonth');
+    var dateEl = document.getElementById('hlTodayDate');
+    if (monthEl) monthEl.textContent = monthsId[nowDate.getMonth()];
+    if (dateEl) dateEl.textContent = String(nowDate.getDate());
+
+    var prodPct = m.totalProduk > 0 ? Math.round((m.produkTersediaCount / m.totalProduk) * 100) : 0;
+    var rsvPct = m.rsvTotal > 0 ? Math.round((m.rsvDikonfirmasi / m.rsvTotal) * 100) : 100;
+    var areaPct = m.totalArea > 0 ? Math.round((m.areaAktif / m.totalArea) * 100) : 0;
+    var ratingPct = m.avgRating > 0 ? Math.round((m.avgRating / 5) * 100) : 0;
+    var overallPct = Math.round((prodPct + rsvPct + areaPct) / 3);
+
+    document.getElementById('hlProdCount').textContent = m.produkTersediaCount + '/' + m.totalProduk;
+    document.getElementById('hlStokCount').textContent = m.totalStokTersedia;
+    document.getElementById('hlProdPct').textContent = prodPct + '%';
+
+    document.getElementById('hlRsvTotalBadge').textContent = m.rsvTotal || 0;
+    document.getElementById('hlRsvWait').textContent = m.rsvMenunggu;
+    document.getElementById('hlRsvDone').textContent = m.rsvDikonfirmasi || 0;
+    document.getElementById('hlRsvPct').textContent = rsvPct + '%';
+
+    document.getElementById('hlAreaBadge').textContent = m.areaAktif;
+    document.getElementById('hlAreaCount').textContent = m.areaAktif + '/' + (m.totalArea || m.areaAktif);
+    document.getElementById('hlUlasanCount').textContent = m.totalUlasan || 0;
+    document.getElementById('hlRatingBadge').textContent = (m.avgRating ? Number(m.avgRating).toFixed(1) : '0.0') + ' / 5';
+
+    var ringEl = document.getElementById('donutRingProgress');
+    if (ringEl) {
+      var offsetVal = Math.round(289 - (289 * Math.max(0, Math.min(100, overallPct)) / 100));
+      ringEl.setAttribute('stroke-dashoffset', String(offsetVal));
+    }
+    document.getElementById('donutPctText').textContent = overallPct + '%';
+    document.getElementById('donutSubText').textContent = 'Kesiapan';
+
+    document.getElementById('progStokPct').textContent = prodPct + '%';
+    document.getElementById('progStokBar').style.width = prodPct + '%';
+    document.getElementById('progRsvPct').textContent = rsvPct + '%';
+    document.getElementById('progRsvBar').style.width = rsvPct + '%';
+    document.getElementById('progRatingPct').textContent = (m.avgRating ? Number(m.avgRating).toFixed(1) : '0') + '/5';
+    document.getElementById('progRatingBar').style.width = ratingPct + '%';
+
+    renderOverviewTimeline(res.upcomingReservations || []);
+    renderOverviewActivities(res.upcomingReservations || [], res.recentReviews || []);
 
     if (res.settings) {
       var s = res.settings;
@@ -204,9 +246,71 @@
       document.getElementById('setHeroUrl').value = s.HERO_IMAGE_URL || '';
       document.getElementById('setTempatUrl').value = s.TEMPAT_IMAGE_URL || '';
       document.getElementById('setMapsUrl').value = s.MAPS_URL || '';
+
+      var storeName = s.NAMA_TOKO || 'Bale Durian';
+      document.getElementById('rightPanelAdminTitle').textContent = 'Admin ' + storeName;
+      document.getElementById('rightPanelTagline').textContent = s.TAGLINE || 'Pengelola Kebun & Saung';
+      document.getElementById('rightJamBukaBox').textContent = s.JAM_BUKA || '10.00 - 21.00 WIB';
+      document.getElementById('rightStoreName').textContent = storeName;
+      document.getElementById('rightStoreAddress').textContent = s.ALAMAT_TOKO || '-';
     }
 
     renderSettingsTimestampTable(res.settingsList || []);
+  }
+
+  function renderOverviewTimeline(rsvList) {
+    var wrap = document.getElementById('overviewTimelineList');
+    if (!wrap) return;
+    if (!rsvList || rsvList.length === 0) {
+      wrap.innerHTML = '<div style="font-size:0.86rem; color:#718884; padding:12px 0;">Belum ada jadwal reservasi aktif.</div>';
+      return;
+    }
+    var tones = ['tone-lime', 'tone-mint', 'tone-teal', 'tone-soft'];
+    var html = '';
+    for (var i = 0; i < rsvList.length; i++) {
+      var r = rsvList[i];
+      var tone = tones[i % tones.length];
+      html += '<div class="timeline-row">' +
+        '<span class="timeline-time">' + escapeHtml(r.jam || '-') + '</span>' +
+        '<div class="timeline-pill ' + tone + '">' +
+          '<span>' + escapeHtml(r.namaTempat) + ' &bull; ' + escapeHtml(r.namaPembeli) + '</span>' +
+          '<small>' + escapeHtml(r.tanggal) + '</small>' +
+        '</div>' +
+      '</div>';
+    }
+    wrap.innerHTML = html;
+  }
+
+  function renderOverviewActivities(rsvList, revList) {
+    var wrap = document.getElementById('overviewActivityList');
+    if (!wrap) return;
+    var html = '';
+    for (var i = 0; i < Math.min(2, rsvList.length); i++) {
+      var r = rsvList[i];
+      html += '<div class="activity-row">' +
+        '<span class="activity-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="3" y1="10" x2="21" y2="10"></line></svg></span>' +
+        '<div style="flex:1; min-width:0;">' +
+          '<div style="font-weight:700; font-size:0.85rem; color:#0D2D2B;">' + escapeHtml(r.namaPembeli) + ' (' + r.jumlahOrang + ' org)</div>' +
+          '<div style="font-size:0.75rem; color:#718884;">' + escapeHtml(r.namaTempat) + ' &bull; ' + escapeHtml(r.status) + '</div>' +
+        '</div>' +
+        '<small style="font-size:0.74rem; color:#718884;">' + escapeHtml(r.jam || '') + '</small>' +
+      '</div>';
+    }
+    for (var j = 0; j < Math.min(2, revList.length); j++) {
+      var rv = revList[j];
+      html += '<div class="activity-row">' +
+        '<span class="activity-ico"><svg width="17" height="17" viewBox="0 0 24 24" fill="#C99A3B" stroke="#C99A3B" stroke-width="1.8"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg></span>' +
+        '<div style="flex:1; min-width:0;">' +
+          '<div style="font-weight:700; font-size:0.85rem; color:#0D2D2B;">Ulasan ' + escapeHtml(rv.namaProduk) + '</div>' +
+          '<div style="font-size:0.75rem; color:#718884;">' + escapeHtml(rv.namaPengulas) + ': ' + escapeHtml(rv.komentar) + '</div>' +
+        '</div>' +
+        '<small style="font-size:0.74rem; font-weight:700; color:#0B4A46;">' + rv.rating + '/5</small>' +
+      '</div>';
+    }
+    if (!html) {
+      html = '<div style="font-size:0.86rem; color:#718884; padding:12px 0;">Belum ada aktivitas terbaru.</div>';
+    }
+    wrap.innerHTML = html;
   }
 
   function renderSettingsTimestampTable(list) {
@@ -233,7 +337,7 @@
      ======================================================================== */
   function switchTab(tabName) {
     adminCache.activeTab = tabName;
-    var tabs = document.querySelectorAll('#adminTabs .admin-tab');
+    var tabs = document.querySelectorAll('#adminTabs .admin-tab, .admin-rail-btn');
     for (var i = 0; i < tabs.length; i++) {
       if (tabs[i].getAttribute('data-tab') === tabName) {
         tabs[i].classList.add('active');
@@ -242,6 +346,7 @@
       }
     }
 
+    document.getElementById('tabPanelRingkasan').style.display = (tabName === 'ringkasan') ? 'block' : 'none';
     document.getElementById('tabPanelReservasi').style.display = (tabName === 'reservasi') ? 'block' : 'none';
     document.getElementById('tabPanelProduk').style.display = (tabName === 'produk') ? 'block' : 'none';
     document.getElementById('tabPanelTempat').style.display = (tabName === 'tempat') ? 'block' : 'none';
@@ -249,6 +354,7 @@
     document.getElementById('tabPanelUlasan').style.display = (tabName === 'ulasan') ? 'block' : 'none';
     document.getElementById('tabPanelPengaturan').style.display = (tabName === 'pengaturan') ? 'block' : 'none';
 
+    if (tabName === 'ringkasan') loadSummary(false);
     if (tabName === 'reservasi') loadReservations(false);
     if (tabName === 'produk') loadProducts(false);
     if (tabName === 'tempat') loadAreas(false);
@@ -940,10 +1046,45 @@
       document.getElementById('adminMobileDrawer').classList.toggle('open');
     });
 
-    var tabs = document.querySelectorAll('#adminTabs .admin-tab');
+    var tabs = document.querySelectorAll('#adminTabs .admin-tab, .admin-rail-btn');
     for (var i = 0; i < tabs.length; i++) {
       tabs[i].addEventListener('click', function () {
         switchTab(this.getAttribute('data-tab'));
+      });
+    }
+
+    var jumpCards = document.querySelectorAll('.highlight-card[data-jump-tab]');
+    for (var jc = 0; jc < jumpCards.length; jc++) {
+      jumpCards[jc].addEventListener('click', function () {
+        switchTab(this.getAttribute('data-jump-tab'));
+      });
+    }
+
+    var btnSeeAllRsv = document.getElementById('btnOverviewSeeAllRsv');
+    if (btnSeeAllRsv) {
+      btnSeeAllRsv.addEventListener('click', function () { switchTab('reservasi'); });
+    }
+
+    var btnEditProf = document.getElementById('btnRightEditProfile');
+    if (btnEditProf) {
+      btnEditProf.addEventListener('click', function () { switchTab('pengaturan'); });
+    }
+
+    var globalSearchEl = document.getElementById('adminGlobalSearch');
+    if (globalSearchEl) {
+      globalSearchEl.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') {
+          ev.preventDefault();
+          var q = this.value.trim();
+          var targetTab = adminCache.activeTab;
+          if (targetTab === 'ringkasan' || targetTab === 'pengaturan') targetTab = 'reservasi';
+          if (targetTab === 'reservasi') document.getElementById('rsvSearchInput').value = q;
+          if (targetTab === 'produk') document.getElementById('prodSearchInput').value = q;
+          if (targetTab === 'tempat') document.getElementById('areaSearchInput').value = q;
+          if (targetTab === 'galeri') document.getElementById('galSearchInput').value = q;
+          if (targetTab === 'ulasan') document.getElementById('revSearchInput').value = q;
+          switchTab(targetTab);
+        }
       });
     }
 
@@ -955,7 +1096,7 @@
       });
     }
 
-    document.getElementById('btnAdminRefresh').addEventListener('click', function () {
+    function refreshAllAdminData() {
       adminCache.summary = null;
       adminCache.reservasi = {};
       adminCache.produk = {};
@@ -969,7 +1110,11 @@
       if (adminCache.activeTab === 'tempat') loadAreas(true);
       if (adminCache.activeTab === 'galeri') loadGallery(true);
       if (adminCache.activeTab === 'ulasan') loadReviews(true);
-    });
+    }
+
+    document.getElementById('btnAdminRefresh').addEventListener('click', refreshAllAdminData);
+    var btnMobRef = document.getElementById('btnAdminRefreshMobile');
+    if (btnMobRef) btnMobRef.addEventListener('click', refreshAllAdminData);
 
     // Search & filter listeners
     document.getElementById('rsvSearchInput').addEventListener('input', function () {

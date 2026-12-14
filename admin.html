@@ -38,34 +38,31 @@
     </div>
   </section>
 
-  <!-- DASHBOARD ADMIN UTAMA -->
+  <!-- DASHBOARD ADMIN UTAMA (3-PANEL MODERN) -->
   <div id="adminAppView" style="display: none;">
-    <header class="navbar">
-      <div class="container navbar-inner">
-        <div class="brand">
-          <span class="brand-mark" aria-hidden="true">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2L14.8 5.2L19 4.5L18.3 8.7L21.5 11.5L18.3 14.3L19 18.5L14.8 17.8L12 21L9.2 17.8L5 18.5L5.7 14.3L2.5 11.5L5.7 8.7L5 4.5L9.2 5.2L12 2Z"></path></svg>
-          </span>
-          <span class="brand-text">
-            <span class="brand-name">Bale Durian Admin</span>
-            <span class="brand-sub">Kelola Produk, Tempat &amp; Reservasi</span>
-          </span>
+    <!-- MOBILE TOPBAR -->
+    <div class="admin-mobile-topbar">
+      <div style="display:flex; align-items:center; gap:10px;">
+        <div class="admin-rail-brand" style="margin-bottom:0; width:36px; height:36px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L14.8 5.2L19 4.5L18.3 8.7L21.5 11.5L18.3 14.3L19 18.5L14.8 17.8L12 21L9.2 17.8L5 18.5L5.7 14.3L2.5 11.5L5.7 8.7L5 4.5L9.2 5.2L12 2Z"></path></svg>
         </div>
-
-        <div class="nav-actions">
-          <button type="button" class="icon-btn" id="btnAdminRefresh" title="Segarkan Semua Data">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
-          </button>
-          <a href="<?= appUrl || '?' ?>" target="_blank" rel="noopener" class="btn btn-outline-cream btn-sm nav-cta-desktop">Lihat Web Pembeli</a>
-          <button type="button" class="btn btn-cream btn-sm nav-cta-desktop" id="btnAdminLogoutDesktop">Keluar</button>
-          <button type="button" class="icon-btn hamburger-btn" id="btnAdminMobileMenu" aria-label="Menu Admin">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
-          </button>
+        <div>
+          <div style="font-weight:700; font-size:0.98rem; color:#0D2D2B;">Bale Durian</div>
+          <div style="font-size:0.72rem; color:#718884;">Admin Panel</div>
         </div>
       </div>
-    </header>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <button type="button" class="icon-btn" id="btnAdminRefreshMobile" title="Segarkan Data" style="color:#0B4A46; border-color:rgba(11,59,54,0.18);">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+        </button>
+        <button type="button" class="icon-btn" id="btnAdminMobileMenu" aria-label="Menu Admin" style="color:#0B4A46; border-color:rgba(11,59,54,0.18);">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+        </button>
+      </div>
+    </div>
 
     <div class="mobile-drawer" id="adminMobileDrawer">
+      <button type="button" class="drawer-link admin-drawer-tab" data-tab="ringkasan">Dashboard Ringkasan <span>&rarr;</span></button>
       <button type="button" class="drawer-link admin-drawer-tab" data-tab="reservasi">Daftar Reservasi <span>&rarr;</span></button>
       <button type="button" class="drawer-link admin-drawer-tab" data-tab="produk">CRUD Produk Durian <span>&rarr;</span></button>
       <button type="button" class="drawer-link admin-drawer-tab" data-tab="tempat">CRUD Area &amp; Saung <span>&rarr;</span></button>
@@ -76,39 +73,197 @@
       <button type="button" class="drawer-link" id="btnAdminLogoutMobile" style="background: rgba(185,56,44,0.28);">Keluar Admin <span>&times;</span></button>
     </div>
 
-    <main class="container" style="padding-top: 24px; padding-bottom: 48px;">
-      <!-- KARTU METRIK (GRID 2-4 KOLOM KOMPAK) -->
-      <section class="metrics-grid">
-        <div class="metric-card">
-          <div class="metric-label">Jenis Durian</div>
-          <div class="metric-value" id="metricTotalProduk">0</div>
+    <div class="admin-shell">
+      <!-- PANEL KIRI: ICON NAVIGATION RAIL -->
+      <aside class="admin-rail" aria-label="Menu Admin">
+        <div class="admin-rail-brand" title="Bale Durian">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L14.8 5.2L19 4.5L18.3 8.7L21.5 11.5L18.3 14.3L19 18.5L14.8 17.8L12 21L9.2 17.8L5 18.5L5.7 14.3L2.5 11.5L5.7 8.7L5 4.5L9.2 5.2L12 2Z"></path><circle cx="12" cy="11.5" r="2.8"></circle></svg>
         </div>
-        <div class="metric-card">
-          <div class="metric-label">Total Stok Aktif</div>
-          <div class="metric-value" id="metricTotalStok">0</div>
-        </div>
-        <div class="metric-card">
-          <div class="metric-label">Reservasi Menunggu</div>
-          <div class="metric-value" id="metricRsvMenunggu">0</div>
-        </div>
-        <div class="metric-card">
-          <div class="metric-label">Area Saung Aktif</div>
-          <div class="metric-value" id="metricAreaAktif">0</div>
-        </div>
-      </section>
 
-      <!-- TAB NAVIGASI -->
-      <div class="admin-tabs" id="adminTabs">
-        <button type="button" class="admin-tab active" data-tab="reservasi">Reservasi Tamu</button>
-        <button type="button" class="admin-tab" data-tab="produk">Produk Durian (CRUD)</button>
-        <button type="button" class="admin-tab" data-tab="tempat">Area &amp; Saung (CRUD)</button>
-        <button type="button" class="admin-tab" data-tab="galeri">Galeri Foto (CRUD)</button>
-        <button type="button" class="admin-tab" data-tab="ulasan">Ulasan &amp; Rating</button>
-        <button type="button" class="admin-tab" data-tab="pengaturan">Pengaturan Toko</button>
-      </div>
+        <button type="button" class="admin-rail-btn active" data-tab="ringkasan" title="Dashboard Ringkasan">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><polyline points="12 7 12 12 15.5 14"></polyline></svg>
+        </button>
+        <button type="button" class="admin-rail-btn" data-tab="reservasi" title="Daftar Reservasi">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+        </button>
+        <button type="button" class="admin-rail-btn" data-tab="produk" title="Produk Durian (CRUD)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
+        </button>
+        <button type="button" class="admin-rail-btn" data-tab="tempat" title="Area &amp; Saung (CRUD)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"></path><path d="M5 21V7l7-4 7 4v14"></path></svg>
+        </button>
+        <button type="button" class="admin-rail-btn" data-tab="galeri" title="Galeri Foto Durian">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><polyline points="21 15 16 10 5 21"></polyline></svg>
+        </button>
+        <button type="button" class="admin-rail-btn" data-tab="ulasan" title="Ulasan &amp; Rating">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+        </button>
+        <button type="button" class="admin-rail-btn" data-tab="pengaturan" title="Pengaturan Toko" style="margin-top:auto;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+        </button>
+      </aside>
 
-      <!-- TAB 1: RESERVASI -->
-      <section id="tabPanelReservasi" class="admin-panel-card">
+      <!-- PANEL TENGAH: WORKSPACE UTAMA -->
+      <main class="admin-main">
+        <div class="admin-main-header">
+          <div>
+            <h1 class="admin-main-title" id="adminMainHeading">Dashboard Bale Durian</h1>
+            <p class="admin-main-sub">Pantau stok durian, jadwal reservasi saung &amp; ulasan pembeli</p>
+          </div>
+          <div class="admin-header-tools">
+            <div class="admin-pill-search">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              <input type="text" id="adminGlobalSearch" placeholder="Cari reservasi atau produk...">
+            </div>
+            <button type="button" class="icon-btn" id="btnAdminRefresh" title="Segarkan Semua Data" style="color:#0B4A46; border-color:rgba(11,59,54,0.16); background:#F4F8F7;">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- TAB NAVIGASI MOBILE / TABLET -->
+        <div class="admin-tabs" id="adminTabs">
+          <button type="button" class="admin-tab active" data-tab="ringkasan">Ringkasan</button>
+          <button type="button" class="admin-tab" data-tab="reservasi">Reservasi</button>
+          <button type="button" class="admin-tab" data-tab="produk">Produk Durian</button>
+          <button type="button" class="admin-tab" data-tab="tempat">Area &amp; Saung</button>
+          <button type="button" class="admin-tab" data-tab="galeri">Galeri Foto</button>
+          <button type="button" class="admin-tab" data-tab="ulasan">Ulasan</button>
+          <button type="button" class="admin-tab" data-tab="pengaturan">Pengaturan</button>
+        </div>
+
+        <!-- TAB 0: RINGKASAN OVERVIEW (ADMIN HOMEPAGE) -->
+        <section id="tabPanelRingkasan">
+          <div class="admin-overview-top">
+            <!-- 3 KARTU HIGHLIGHT BERTINGKAT (LIME, MINT, DEEP TEAL) -->
+            <div class="highlight-cards-stack">
+              <div class="highlight-card tone-lime" data-jump-tab="produk">
+                <div class="hl-badge-box">
+                  <span class="hl-badge-sub" id="hlTodayMonth">DES</span>
+                  <span class="hl-badge-num" id="hlTodayDate">14</span>
+                </div>
+                <div class="hl-mid">
+                  <span class="hl-label">Katalog &amp; Stok Durian</span>
+                  <div class="hl-spark-row">
+                    <svg width="46" height="16" viewBox="0 0 46 16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="2 12 12 6 22 10 34 4 44 8"></polyline></svg>
+                    <span class="hl-pct-pill" id="hlProdPct">100%</span>
+                  </div>
+                </div>
+                <div class="hl-stats-right">
+                  <div>
+                    <div class="hl-stat-cap">Jenis Aktif</div>
+                    <div class="hl-stat-val" id="hlProdCount">0</div>
+                  </div>
+                  <div>
+                    <div class="hl-stat-cap">Total Stok</div>
+                    <div class="hl-stat-val" id="hlStokCount">0</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="highlight-card tone-mint" data-jump-tab="reservasi">
+                <div class="hl-badge-box">
+                  <span class="hl-badge-sub">RSV</span>
+                  <span class="hl-badge-num" id="hlRsvTotalBadge">0</span>
+                </div>
+                <div class="hl-mid">
+                  <span class="hl-label">Antrean Reservasi Saung</span>
+                  <div class="hl-spark-row">
+                    <svg width="46" height="16" viewBox="0 0 46 16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="2 10 14 13 24 6 34 9 44 3"></polyline></svg>
+                    <span class="hl-pct-pill" id="hlRsvPct">0%</span>
+                  </div>
+                </div>
+                <div class="hl-stats-right">
+                  <div>
+                    <div class="hl-stat-cap">Menunggu</div>
+                    <div class="hl-stat-val" id="hlRsvWait">0</div>
+                  </div>
+                  <div>
+                    <div class="hl-stat-cap">Diproses</div>
+                    <div class="hl-stat-val" id="hlRsvDone">0</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="highlight-card tone-teal" data-jump-tab="ulasan">
+                <div class="hl-badge-box">
+                  <span class="hl-badge-sub">SAUNG</span>
+                  <span class="hl-badge-num" id="hlAreaBadge">0</span>
+                </div>
+                <div class="hl-mid">
+                  <span class="hl-label">Saung Aktif &amp; Ulasan</span>
+                  <div class="hl-spark-row">
+                    <svg width="46" height="16" viewBox="0 0 46 16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="2 11 12 8 24 12 34 5 44 7"></polyline></svg>
+                    <span class="hl-pct-pill" id="hlRatingBadge">0.0</span>
+                  </div>
+                </div>
+                <div class="hl-stats-right">
+                  <div>
+                    <div class="hl-stat-cap">Area Aktif</div>
+                    <div class="hl-stat-val" id="hlAreaCount">0</div>
+                  </div>
+                  <div>
+                    <div class="hl-stat-cap">Ulasan</div>
+                    <div class="hl-stat-val" id="hlUlasanCount">0</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- KARTU STATISTIK DONUT KANAN -->
+            <div class="donut-stats-card">
+              <div style="text-align:center;">
+                <div style="font-weight:700; font-size:0.98rem; color:#0D2D2B;">Statistik Operasional</div>
+              </div>
+              <div class="donut-wrap">
+                <svg width="116" height="116" viewBox="0 0 116 116">
+                  <circle cx="58" cy="58" r="46" fill="none" stroke="#EAF2EF" stroke-width="10"></circle>
+                  <circle id="donutRingProgress" cx="58" cy="58" r="46" fill="none" stroke="#0B4A46" stroke-width="10" stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="72" transform="rotate(-90 58 58)"></circle>
+                </svg>
+                <div class="donut-center-label">
+                  <div style="font-weight:700; font-size:1.3rem; color:#0D2D2B;" id="donutPctText">0%</div>
+                  <div style="font-size:0.68rem; color:#718884;" id="donutSubText">Kesiapan</div>
+                </div>
+              </div>
+              <div class="progress-mini-list">
+                <div>
+                  <div class="progress-mini-head"><span>Stok Siap Jual</span><span id="progStokPct">0%</span></div>
+                  <div class="progress-track"><div class="progress-fill" id="progStokBar" style="width:0%; background:#58B98D;"></div></div>
+                </div>
+                <div>
+                  <div class="progress-mini-head"><span>Reservasi Terproses</span><span id="progRsvPct">0%</span></div>
+                  <div class="progress-track"><div class="progress-fill" id="progRsvBar" style="width:0%; background:#0B4A46;"></div></div>
+                </div>
+                <div>
+                  <div class="progress-mini-head"><span>Skor Rating Pembeli</span><span id="progRatingPct">0/5</span></div>
+                  <div class="progress-track"><div class="progress-fill" id="progRatingBar" style="width:0%; background:#C9DE55;"></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="admin-overview-bottom">
+            <div class="overview-box">
+              <div class="overview-box-title">Jadwal Reservasi Terdekat</div>
+              <div class="timeline-list" id="overviewTimelineList">
+                <div style="font-size:0.86rem; color:#718884;">Memuat jadwal kunjungan...</div>
+              </div>
+            </div>
+
+            <div class="overview-box">
+              <div class="overview-box-title">Ulasan &amp; Aktivitas Terbaru</div>
+              <div class="activity-list" id="overviewActivityList">
+                <div style="font-size:0.86rem; color:#718884;">Memuat aktivitas terbaru...</div>
+              </div>
+              <div style="text-align:center; margin-top:14px;">
+                <button type="button" class="btn btn-emerald btn-sm" id="btnOverviewSeeAllRsv">Lihat Semua Reservasi</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 1: RESERVASI -->
+        <section id="tabPanelReservasi" class="admin-panel-card" style="display:none;">
         <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center; margin-bottom:16px;">
           <h2 style="font-size:1.6rem; color:var(--emerald-deep);">Daftar Reservasi Masuk</h2>
           <div style="display:flex; flex-wrap:wrap; gap:8px; flex:1; justify-content:flex-end;">
@@ -354,7 +509,53 @@
           </div>
         </div>
       </section>
-    </main>
+      </main>
+
+      <!-- PANEL KANAN: PROFIL TOKO & JAM OPERASIONAL -->
+      <aside class="admin-right-panel">
+        <div class="right-profile-top">
+          <div class="right-avatar">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+          </div>
+          <div style="font-weight:700; font-size:1.1rem;" id="rightPanelAdminTitle">Admin Bale Durian</div>
+          <div style="font-size:0.78rem; opacity:0.78; margin-top:2px;" id="rightPanelTagline">Pengelola Kebun &amp; Saung</div>
+
+          <button type="button" class="btn btn-cream btn-sm" id="btnRightEditProfile" style="margin-top:14px; background:#FFFFFF; color:#0D2D2B;">
+            Edit Profil Toko
+          </button>
+
+          <div style="margin-top:22px; font-size:0.8rem; opacity:0.82;">Jam Operasional:</div>
+          <div class="right-hours-card">
+            <div class="right-hour-pill">
+              <div style="font-size:0.65rem; opacity:0.7;">Operasional</div>
+              <div style="font-weight:700; font-size:0.78rem;" id="rightJamBukaBox">10.00 - 21.00</div>
+            </div>
+            <div class="right-hour-pill muted">
+              <div style="font-size:0.65rem; opacity:0.8;">Status</div>
+              <div style="font-weight:700; font-size:0.78rem;">Buka Harian</div>
+            </div>
+          </div>
+
+          <div style="margin-top:24px; text-align:left;">
+            <div style="font-size:1.5rem; font-weight:700; line-height:1.15;" id="rightStoreName">Bale Durian</div>
+            <div style="font-size:0.78rem; opacity:0.78; margin-top:4px;" id="rightStoreAddress">Memuat alamat toko...</div>
+          </div>
+
+          <div style="display:flex; gap:8px; margin-top:16px; flex-wrap:wrap;">
+            <a href="<?= appUrl || '?' ?>" target="_blank" rel="noopener" class="btn btn-outline-cream btn-sm" style="flex:1;">Lihat Web</a>
+            <button type="button" class="btn btn-danger btn-sm" id="btnAdminLogoutDesktop" style="flex:1;">Keluar</button>
+          </div>
+        </div>
+
+        <div class="right-landscape" aria-hidden="true">
+          <svg viewBox="0 0 300 130" width="100%" height="115" preserveAspectRatio="none">
+            <path d="M0,78 C55,54 115,92 175,62 C225,38 265,68 300,52 L300,130 L0,130 Z" fill="#1F766D" opacity="0.72"></path>
+            <path d="M0,96 C65,78 135,108 210,82 C250,68 278,86 300,78 L300,130 L0,130 Z" fill="#6AC79A" opacity="0.45"></path>
+            <path d="M22,102 L34,64 L46,102 Z M52,104 L62,74 L72,104 Z M234,98 L248,54 L262,98 Z M264,102 L274,70 L284,102 Z" fill="#0B3B36"></path>
+          </svg>
+        </div>
+      </aside>
+    </div>
   </div>
 
   <!-- MODAL FORM PRODUK DURIAN -->
